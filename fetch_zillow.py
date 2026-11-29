@@ -54,6 +54,17 @@ def wanted(row, cfg):
     )
 
 
+def save_snapshot(path, text, cfg):
+    """Keep this month's Zillow rows for the tracked ZIPs only (the full
+    national file is over 100 MB, too big for GitHub)."""
+    reader = csv.DictReader(io.StringIO(text))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=reader.fieldnames)
+        w.writeheader()
+        w.writerows(r for r in reader if wanted(r, cfg))
+
+
 def to_long(metric, text, cfg):
     reader = csv.DictReader(io.StringIO(text))
     date_cols = [c for c in reader.fieldnames if DATE_COL.match(c)]
@@ -130,9 +141,7 @@ def main():
         except Exception as e:  # keep going so one bad URL doesn't stop the run
             failed.append(f"{metric}: {e}")
             continue
-        raw = out_dir / "raw" / stamp / f"{metric}.csv"
-        raw.parent.mkdir(parents=True, exist_ok=True)
-        raw.write_text(text, encoding="utf-8")
+        save_snapshot(out_dir / "raw" / stamp / f"{metric}.csv", text, cfg)
         rows = to_long(metric, text, cfg)
         print(f"{metric}: {len({r['zip'] for r in rows})} ZIPs, {len(rows)} monthly values")
         all_rows.extend(rows)

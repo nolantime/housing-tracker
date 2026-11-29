@@ -7,7 +7,7 @@ Tracks typical home values (ZHVI) and typical rents (ZORI) by ZIP code for north
 - `fetch_zillow.py`: downloads the CSVs, keeps the matching ZIPs, and writes:
   - `data/history.csv`: every month for every tracked ZIP (metric, zip, city, month, value)
   - `data/latest_summary.csv`: latest month per ZIP with 1-month and 12-month change
-  - `data/raw/YYYY-MM/`: the untouched downloads for that run
+  - `data/raw/YYYY-MM/`: Zillow's original rows for the tracked ZIPs from that run
 
 ## How ZIPs are picked
 Every ZIP whose Zillow row says State = CA, County = Orange County and City is in the `cities` list. Add a ZIP to `extra_zips` to force it in, or to `exclude_zips` to drop it. Rent data covers fewer ZIPs than home values.
