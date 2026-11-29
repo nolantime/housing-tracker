@@ -1,0 +1,35 @@
+metric,zip,city,latest_month,value,change_1m_pct,change_12m_pct
+home_value,90630,Cypress,2026-10,1069049.5,0.2,4.0
+home_value,90720,Los Alamitos,2026-10,1573088.71,0.5,5.8
+home_value,90740,Seal Beach,2026-10,785642.28,-0.0,3.6
+home_value,90742,Huntington Beach,2026-10,2241728.55,-0.2,5.4
+home_value,90743,Seal Beach,2026-10,2680590.78,-0.5,12.8
+home_value,92626,Costa Mesa,2026-10,1453268.45,0.7,6.8
+home_value,92627,Costa Mesa,2026-10,1377557.88,0.1,5.2
+home_value,92646,Huntington Beach,2026-10,1388447.9,0.4,6.5
+home_value,92647,Huntington Beach,2026-10,1238823.57,0.2,4.8
+home_value,92648,Huntington Beach,2026-10,1529213.6,0.2,4.8
+home_value,92649,Huntington Beach,2026-10,1361985.88,-0.1,5.3
+home_value,92655,Westminster,2026-10,1087178.8,0.7,10.2
+home_value,92683,Westminster,2026-10,1093950.75,0.3,5.5
+home_value,92708,Fountain Valley,2026-10,1385627.43,0.3,5.9
+home_value,92840,Garden Grove,2026-10,978838.86,0.2,4.8
+home_value,92841,Garden Grove,2026-10,1026025.87,0.3,4.2
+home_value,92843,Garden Grove,2026-10,968785.89,0.2,5.2
+home_value,92844,Garden Grove,2026-10,938453.21,0.4,5.5
+home_value,92845,Garden Grove,2026-10,1111011.26,0.2,4.6
+rent,90630,Cypress,2026-10,2937.76,0.8,3.9
+rent,90720,Los Alamitos,2026-10,3320.04,0.1,2.1
+rent,90740,Seal Beach,2026-10,2925.22,2.3,-2.6
+rent,92626,Costa Mesa,2026-10,3092.33,0.5,4.6
+rent,92627,Costa Mesa,2026-10,3329.03,0.9,3.8
+rent,92646,Huntington Beach,2026-10,3353.75,0.9,4.5
+rent,92647,Huntington Beach,2026-10,2850.64,-0.4,3.4
+rent,92648,Huntington Beach,2026-10,3442.23,0.5,4.6
+rent,92649,Huntington Beach,2026-10,3130.6,0.0,2.9
+rent,92683,Westminster,2026-10,2705.27,0.5,5.3
+rent,92708,Fountain Valley,2026-10,2962.14,1.0,7.6
+rent,92840,Garden Grove,2026-10,2660.86,-4.0,5.3
+rent,92841,Garden Grove,2026-10,2557.54,-0.0,2.5
+rent,92844,Garden Grove,2026-10,2807.78,0.7,
+rent,92845,Garden Grove,2026-10,3179.72,1.5,
