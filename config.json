@@ -11,11 +11,15 @@
     "Westminster",
     "Garden Grove",
     "Seal Beach",
-    "Midway City",
-    "Sunset Beach",
     "Los Alamitos",
     "Cypress"
   ],
+
+  "_zip_aliases": "Communities Zillow files under a neighbouring city. These ZIPs are always tracked and shown under the name given here.",
+  "zip_aliases": {
+    "92655": "Midway City",
+    "90742": "Sunset Beach"
+  },
 
   "extra_zips": [],
   "exclude_zips": [],
@@ -33,5 +37,6 @@
     }
   },
 
-  "output_dir": "data"
+  "output_dir": "data",
+  "site_data": "docs/data.json"
 }
