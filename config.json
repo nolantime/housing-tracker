@@ -1,0 +1,37 @@
+{
+  "_about": "Settings for the housing tracker. Edit the city list or add ZIPs, then run fetch_zillow.py.",
+
+  "state": "CA",
+  "county": "Orange County",
+
+  "cities": [
+    "Huntington Beach",
+    "Costa Mesa",
+    "Fountain Valley",
+    "Westminster",
+    "Garden Grove",
+    "Seal Beach",
+    "Midway City",
+    "Sunset Beach",
+    "Los Alamitos",
+    "Cypress"
+  ],
+
+  "extra_zips": [],
+  "exclude_zips": [],
+
+  "metrics": {
+    "home_value": {
+      "label": "Typical home value (ZHVI, all homes, mid-tier, smoothed, seasonally adjusted)",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv",
+      "enabled": true
+    },
+    "rent": {
+      "label": "Typical rent (ZORI, all homes, smoothed)",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zori/Zip_zori_uc_sfrcondomfr_sm_month.csv",
+      "enabled": true
+    }
+  },
+
+  "output_dir": "data"
+}
