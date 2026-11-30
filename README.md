@@ -3,14 +3,19 @@
 Tracks typical home values (ZHVI) and typical rents (ZORI) by ZIP code for northwest Orange County, from Zillow Research's free monthly CSVs.
 
 ## Files
-- `config.json`: the area (state, county, city list), extra or excluded ZIPs, and the metrics with their download URLs.
+- `config.json`: the area (state, county, city list), ZIP aliases, extra or excluded ZIPs, and the metrics with their download URLs.
 - `fetch_zillow.py`: downloads the CSVs, keeps the matching ZIPs, and writes:
   - `data/history.csv`: every month for every tracked ZIP (metric, zip, city, month, value)
   - `data/latest_summary.csv`: latest month per ZIP with 1-month and 12-month change
   - `data/raw/YYYY-MM/`: Zillow's original rows for the tracked ZIPs from that run
+  - `docs/data.json`: the same history in a compact form for the chart page
+- `docs/index.html`: the chart page (see below).
+
+## History
+Each run keeps every month Zillow publishes, not just the latest: home values go back to 2000 and rents to 2015 (rent starts later for a few ZIPs). If a download fails, that metric's saved history is kept as it was and the run exits with an error, so nothing is lost.
 
 ## How ZIPs are picked
-Every ZIP whose Zillow row says State = CA, County = Orange County and City is in the `cities` list. Add a ZIP to `extra_zips` to force it in, or to `exclude_zips` to drop it. Rent data covers fewer ZIPs than home values.
+Every ZIP whose Zillow row says State = CA, County = Orange County and City is in the `cities` list, plus every ZIP in `zip_aliases`. Zillow files some communities under a neighbouring city (Midway City 92655 under Westminster, Sunset Beach 90742 under Huntington Beach), so `zip_aliases` tracks them by ZIP and shows them under their own name. Add a ZIP to `extra_zips` to force it in, or to `exclude_zips` to drop it. Rent data covers fewer ZIPs than home values.
 
 ## Run it
 Python 3 only, no extra packages:
@@ -18,6 +23,13 @@ Python 3 only, no extra packages:
     python3 fetch_zillow.py
 
 Zillow refreshes these files around the middle of each month, so a run on the 20th picks up the new month. Each run rewrites history from Zillow's full file, so a missed month is filled in next time.
+
+## Chart page
+`docs/index.html` charts home value and rent per ZIP for any city, compares the change over 2, 5, 10 years or all history across every ZIP, and lists everything in a sortable table. It reads `docs/data.json`, so it updates whenever the monthly job runs.
+
+To publish it with GitHub Pages: Settings → Pages → Build and deployment → Deploy from a branch → `main`, folder `/docs`. It will be at `https://<user>.github.io/housing-tracker/`.
+
+To preview locally: `cd docs && python3 -m http.server`, then open http://localhost:8000.
 
 ## Notes
 - Zillow says download paths sometimes change. If a download fails, find the current link on https://www.zillow.com/research/data/ and update `config.json`.

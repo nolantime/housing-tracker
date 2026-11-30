@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NW Orange County Housing</title>
+<meta name="description" content="Typical home values and rents by ZIP code for northwest Orange County, from Zillow Research's free monthly data.">
+<style>
+  :root {
+    color-scheme: light;
+    --surface: #ffffff;
+    --surface-2: #f6f6f4;
+    --border: #e3e3df;
+    --grid: #ececea;
+    --text: #191919;
+    --text-2: #666666;
+    --accent: #257de0;
+    --up: #006c10;
+    --down: #b3261e;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
+    --bar: #257de0;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --surface: #191919; --surface-2: #222220; --border: #34342f; --grid: #2c2c29;
+      --text: #efefef; --text-2: #9c9c9c; --accent: #338ced;
+      --up: #4cc764; --down: #f07a7a;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+      --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+      --bar: #338ced;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --surface: #191919; --surface-2: #222220; --border: #34342f; --grid: #2c2c29;
+    --text: #efefef; --text-2: #9c9c9c; --accent: #338ced;
+    --up: #4cc764; --down: #f07a7a;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
+    --bar: #338ced;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--surface); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.1rem; margin: 0 0 2px; }
+  .sub { color: var(--text-2); margin: 0 0 20px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 20px; }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  .seg button {
+    font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--text-2);
+    padding: 6px 12px; cursor: pointer; min-height: 34px;
+  }
+  .seg button + button { border-left: 1px solid var(--border); }
+  .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
+  select {
+    font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; min-height: 34px;
+  }
+  label.ctl { display: inline-flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
+  .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 12px; margin-bottom: 20px; }
+  .card .note { color: var(--text-2); font-size: 13px; margin: 0 0 12px; }
+  .chart { position: relative; width: 100%; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart text { fill: var(--text-2); font-size: 12px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 13px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .tip {
+    position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    white-space: nowrap; display: none; z-index: 2;
+  }
+  .tip b { display: block; margin-bottom: 2px; }
+  .tip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .tip .row i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; margin-right: 6px; }
+  .tip .v { font-variant-numeric: tabular-nums; margin-left: 12px; }
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
+  th { color: var(--text-2); font-weight: 600; cursor: pointer; user-select: none; }
+  th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
+  th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--surface-2); }
+  .up { color: var(--up); }
+  .down { color: var(--down); }
+  @media (max-width: 560px) {
+    th, td { padding: 6px 6px; font-size: 13px; }
+    .card { padding: 14px 12px 8px; }
+  }
+  footer { color: var(--text-2); font-size: 13px; margin-top: 28px; }
+  footer a { color: var(--accent); }
+  .empty { color: var(--text-2); padding: 40px 0; text-align: center; }
+</style>
+</head>
+<body>
+<main>
+  <h1>NW Orange County housing</h1>
+  <p class="sub" id="sub">Typical home values and rents by ZIP code. Loading…</p>
+
+  <div class="controls">
+    <div class="seg" role="group" aria-label="Metric" id="metricSeg"></div>
+    <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
+    <label class="ctl">City <select id="citySel"></select></label>
+  </div>
+
+  <section class="card">
+    <h2 id="lineTitle">Trend</h2>
+    <p class="note" id="lineNote"></p>
+    <div class="legend" id="legend"></div>
+    <div class="chart" id="lineChart"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="barTitle">Change by ZIP</h2>
+    <p class="note" id="barNote"></p>
+    <div class="chart" id="barChart"></div>
+  </section>
+
+  <section class="card">
+    <h2>All tracked ZIPs</h2>
+    <p class="note">Click a row to chart that city. Click a column to sort.</p>
+    <div class="table-wrap"><table id="tbl"></table></div>
+  </section>
+
+  <footer>
+    Data: <a href="https://www.zillow.com/research/data/">Zillow Research</a>, ZHVI (typical home value, mid-tier, smoothed, seasonally adjusted) and ZORI (typical rent, smoothed).
+    Refreshed monthly by a GitHub Action. <span id="updated"></span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  const METRICS = { home_value: "Home value", rent: "Rent" };
+  const RANGES = [["2Y", 24], ["5Y", 60], ["10Y", 120], ["All", 0]];
+  const SLOTS = 8;
+  const state = { metric: "home_value", range: 60, city: "Huntington Beach", sort: { key: "chg", dir: -1 } };
+  let DATA = null;
+
+  // ---------- helpers ----------
+  const mi = m => { const [y, mo] = m.split("-").map(Number); return y * 12 + mo - 1; };
+  const mStr = i => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
+  const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const mLabel = i => `${MON[i % 12]} ${Math.floor(i / 12)}`;
+  const money = (v, metric) => metric === "rent"
+    ? "$" + Math.round(v).toLocaleString()
+    : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + Math.round(v / 1000) + "K";
+  const moneyAxis = (v, metric) => metric === "rent"
+    ? "$" + (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "K" : v)
+    : v >= 1e6 ? "$" + (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : "$" + Math.round(v / 1000) + "K";
+  const pct = v => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
+  const cls = v => v == null ? "" : v > 0.05 ? "up" : v < -0.05 ? "down" : "";
+  const el = (tag, attrs = {}, text) => {
+    const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
+    for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  };
+  function niceTicks(lo, hi, n = 5) {
+    const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
+    const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(v);
+    return t;
+  }
+
+  // Each ZIP keeps the same color slot whatever is filtered: slot = its order within its city.
+  function zipSlot(s) {
+    const peers = DATA.zipsByCity[s.city];
+    return peers.indexOf(s.zip) % SLOTS + 1;
+  }
+  const seriesFor = (metric, city) => DATA.series.filter(s => s.metric === metric && (!city || s.city === city));
+  const lastIdx = s => mi(s.start) + s.values.length - 1;
+  const valAt = (s, i) => { const k = i - mi(s.start); return k >= 0 && k < s.values.length ? s.values[k] : null; };
+  function latestMonth(metric) { return Math.max(...seriesFor(metric).map(lastIdx)); }
+  function rangeStart(metric) {
+    const end = latestMonth(metric);
+    const first = Math.min(...seriesFor(metric).map(s => mi(s.start)));
+    return state.range ? Math.max(first, end - state.range) : first;
+  }
+
+  // ---------- controls ----------
+  function seg(container, items, isOn, onPick) {
+    container.innerHTML = "";
+    for (const [label, val] of items) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", isOn(val));
+      b.onclick = () => { onPick(val); render(); };
+      container.appendChild(b);
+    }
+  }
+  function renderControls() {
+    seg(document.getElementById("metricSeg"), Object.entries(METRICS).map(([k, v]) => [v, k]),
+      v => v === state.metric, v => state.metric = v);
+    seg(document.getElementById("rangeSeg"), RANGES, v => v === state.range, v => state.range = v);
+    const sel = document.getElementById("citySel");
+    const cities = Object.keys(DATA.zipsByCity).sort();
+    sel.innerHTML = "";
+    for (const c of cities) {
+      const o = document.createElement("option");
+      const has = seriesFor(state.metric, c).length > 0;
+      o.value = c; o.textContent = has ? c : `${c} (no ${METRICS[state.metric].toLowerCase()} data)`;
+      o.disabled = !has; sel.appendChild(o);
+    }
+    if (!seriesFor(state.metric, state.city).length) state.city = cities.find(c => seriesFor(state.metric, c).length);
+    sel.value = state.city;
+    sel.onchange = () => { state.city = sel.value; render(); };
+  }
+
+  // ---------- line chart ----------
+  function renderLine() {
+    const box = document.getElementById("lineChart"), metric = state.metric;
+    const ss = seriesFor(metric, state.city).sort((a, b) => zipSlot(a) - zipSlot(b));
+    const x0 = rangeStart(metric), x1 = latestMonth(metric);
+    document.getElementById("lineTitle").textContent = `${METRICS[metric]} in ${state.city}`;
+    document.getElementById("lineNote").textContent =
+      `Monthly, ${mLabel(x0)} to ${mLabel(x1)}. One line per ZIP code.` +
+      (metric === "rent" ? " Zillow publishes rent for fewer ZIPs than home values." : "");
+    const leg = document.getElementById("legend"); leg.innerHTML = "";
+    if (ss.length > 1) for (const s of ss) {
+      const sp = document.createElement("span");
+      sp.innerHTML = `<i style="background:var(--s${zipSlot(s)})"></i>${s.zip}`;
+      leg.appendChild(sp);
+    }
+    box.innerHTML = "";
+    if (!ss.length) { box.innerHTML = '<p class="empty">No data for this selection.</p>'; return; }
+
+    const W = box.clientWidth || 800, H = Math.max(240, Math.min(380, W * 0.5));
+    const m = { t: 10, r: ss.length > 1 && W > 520 ? 58 : 12, b: 26, l: 56 };
+    let lo = Infinity, hi = -Infinity;
+    for (const s of ss) for (let i = x0; i <= x1; i++) { const v = valAt(s, i); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    const pad = (hi - lo) * 0.08 || hi * 0.05; lo -= pad; hi += pad;
+    const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
+    const X = i => m.l + (i - x0) / Math.max(1, x1 - x0) * (W - m.l - m.r);
+    const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
+      "aria-label": `${METRICS[metric]} by ZIP in ${state.city}` });
+
+    for (const t of ticks) {
+      svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }));
+      svg.appendChild(el("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end" }, moneyAxis(t, metric)));
+    }
+    // x ticks: years
+    const span = x1 - x0, yrStep = span > 150 ? 4 : span > 72 ? 2 : 1;
+    for (let i = x0; i <= x1; i++) if (i % 12 === 0 && Math.floor(i / 12) % yrStep === 0) {
+      svg.appendChild(el("line", { x1: X(i), x2: X(i), y1: H - m.b, y2: H - m.b + 4, stroke: "var(--border)" }));
+      svg.appendChild(el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, Math.floor(i / 12)));
+    }
+    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--border)" }));
+
+    const ends = [];
+    for (const s of ss) {
+      let d = "", pen = false;
+      for (let i = Math.max(x0, mi(s.start)); i <= Math.min(x1, lastIdx(s)); i++) {
+        const v = valAt(s, i);
+        if (v == null) { pen = false; continue; }
+        d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true;
+      }
+      svg.appendChild(el("path", { d, fill: "none", stroke: `var(--s${zipSlot(s)})`, "stroke-width": 2,
+        "stroke-linejoin": "round", "stroke-linecap": "round" }));
+      const li = Math.min(x1, lastIdx(s)), lv = valAt(s, li);
+      if (lv != null) ends.push({ s, y: Y(lv), x: X(li) });
+    }
+    // direct end labels (de-collided) when there is room
+    if (m.r > 20) {
+      ends.sort((a, b) => a.y - b.y);
+      for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
+      for (const e of ends) svg.appendChild(el("text", { x: e.x + 8, y: e.y + 4, fill: "var(--text)" }, e.s.zip));
+    }
+
+    // hover layer: crosshair + tooltip
+    const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--text-2)", "stroke-dasharray": "3 3", visibility: "hidden" });
+    svg.appendChild(cross);
+    const dots = ss.map(s => { const c = el("circle", { r: 4.5, fill: `var(--s${zipSlot(s)})`, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
+    const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" });
+    svg.appendChild(hit);
+    box.appendChild(svg);
+    const tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip);
+    const move = ev => {
+      const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
+      const i = Math.round(x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0));
+      if (i < x0 || i > x1) return leave();
+      cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
+      const rows = [];
+      ss.forEach((s, k) => {
+        const v = valAt(s, i);
+        if (v == null) { dots[k].setAttribute("visibility", "hidden"); return; }
+        dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(v)); dots[k].setAttribute("visibility", "visible");
+        const yago = valAt(s, i - 12);
+        rows.push({ v, html: `<div class="row"><span><i style="background:var(--s${zipSlot(s)})"></i>${s.zip}</span><span class="v">${money(v, metric)}${yago ? ` <span class="${cls((v / yago - 1) * 100)}">${pct((v / yago - 1) * 100)} y/y</span>` : ""}</span></div>` });
+      });
+      rows.sort((a, b) => b.v - a.v);
+      tip.innerHTML = `<b>${mLabel(i)}</b>` + rows.map(r => r.html).join("");
+      tip.style.display = "block";
+      const bx = box.getBoundingClientRect(), tx = ev.clientX - bx.left, tw = tip.offsetWidth;
+      tip.style.left = (tx + 14 + tw > bx.width ? tx - tw - 14 : tx + 14) + "px";
+      tip.style.top = Math.max(0, ev.clientY - bx.top - tip.offsetHeight / 2) + "px";
+    };
+    const leave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); };
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
+    hit.addEventListener("pointerleave", leave);
+  }
+
+  // ---------- change rows ----------
+  function changeRows() {
+    const metric = state.metric, x0 = rangeStart(metric), end = latestMonth(metric);
+    return seriesFor(metric).map(s => {
+      const li = lastIdx(s), v = valAt(s, li);
+      // A ZIP whose data starts after the range start gets no range change
+      // (except on "All", which uses each ZIP's own first month).
+      const base = state.range ? valAt(s, x0) : s.values.find(v => v != null);
+      const y1 = valAt(s, li - 12);
+      return { s, city: s.city, zip: s.zip, v, stale: li < end,
+        chg: base ? (v / base - 1) * 100 : null, y1: y1 ? (v / y1 - 1) * 100 : null };
+    });
+  }
+
+  function renderBars() {
+    const metric = state.metric, x0 = rangeStart(metric), x1 = latestMonth(metric);
+    const rows = changeRows().filter(r => r.chg != null).sort((a, b) => b.chg - a.chg);
+    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0].replace("Y", "-year") : "full-history";
+    document.getElementById("barTitle").textContent = `${METRICS[metric]}: ${rangeName} change by ZIP`;
+    document.getElementById("barNote").textContent = `From ${mLabel(x0)} to ${mLabel(x1)}` + (state.range ? "" : " (or each ZIP's first month, if later)") +
+      `. ${state.city} is highlighted.` + (changeRows().some(r => r.chg == null) ? " ZIPs whose data starts later are left out." : "");
+    const box = document.getElementById("barChart"); box.innerHTML = "";
+    const W = box.clientWidth || 800, rowH = 24, m = { t: 4, r: 64, b: 4, l: W < 520 ? 150 : 190 };
+    const H = m.t + m.b + rows.length * rowH;
+    const lo = Math.min(0, ...rows.map(r => r.chg)), hi = Math.max(0, ...rows.map(r => r.chg));
+    const X = v => m.l + (v - lo) / ((hi - lo) || 1) * (W - m.l - m.r);
+    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Change by ZIP" });
+    const tip = document.createElement("div"); tip.className = "tip";
+    rows.forEach((r, k) => {
+      const y = m.t + k * rowH, on = r.city === state.city;
+      const g = el("g", { style: "cursor:pointer" });
+      g.appendChild(el("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }));
+      g.appendChild(el("text", { x: m.l - 10, y: y + rowH / 2 + 4, "text-anchor": "end",
+        fill: on ? "var(--text)" : "var(--text-2)", "font-weight": on ? 600 : 400 }, `${r.city} · ${r.zip}`));
+      const xa = X(Math.min(0, r.chg)), xb = X(Math.max(0, r.chg));
+      g.appendChild(el("rect", { x: xa, y: y + 5, width: Math.max(1, xb - xa), height: rowH - 10, rx: 3,
+        fill: "var(--bar)", opacity: on ? 1 : 0.4 }));
+      g.appendChild(el("text", { x: xb + 6, y: y + rowH / 2 + 4, fill: "var(--text)" }, pct(r.chg)));
+      g.addEventListener("click", () => { state.city = r.city; render(); });
+      g.addEventListener("pointermove", ev => {
+        tip.innerHTML = `<b>${r.city} · ${r.zip}</b>Now ${money(r.v, metric)}<br>${rangeName} change <span class="${cls(r.chg)}">${pct(r.chg)}</span><br>Last 12 months <span class="${cls(r.y1)}">${pct(r.y1)}</span>`;
+        tip.style.display = "block";
+        const bx = box.getBoundingClientRect();
+        tip.style.left = Math.min(ev.clientX - bx.left + 14, bx.width - tip.offsetWidth) + "px";
+        tip.style.top = (y + rowH) + "px";
+      });
+      g.addEventListener("pointerleave", () => tip.style.display = "none");
+      svg.appendChild(g);
+    });
+    svg.appendChild(el("line", { x1: X(0), x2: X(0), y1: 0, y2: H, stroke: "var(--text-2)" }));
+    box.appendChild(svg); box.appendChild(tip);
+  }
+
+  // ---------- table ----------
+  function renderTable() {
+    const metric = state.metric, rows = changeRows();
+    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0] : "All";
+    const cols = [["city", "City"], ["zip", "ZIP"], ["v", `Latest ${METRICS[metric].toLowerCase()}`], ["y1", "12-month"], ["chg", `${rangeName} change`]];
+    const { key, dir } = state.sort;
+    rows.sort((a, b) => {
+      const av = a[key], bv = b[key];
+      if (av == null) return 1; if (bv == null) return -1;
+      return (typeof av === "string" ? av.localeCompare(bv) : av - bv) * dir;
+    });
+    const t = document.getElementById("tbl"); t.innerHTML = "";
+    const thead = t.createTHead().insertRow();
+    for (const [k, label] of cols) {
+      const th = document.createElement("th"); th.textContent = label; th.scope = "col";
+      if (k === key) th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
+      th.onclick = () => { state.sort = { key: k, dir: k === key ? -dir : (k === "city" || k === "zip" ? 1 : -1) }; renderTable(); };
+      thead.appendChild(th);
+    }
+    const tb = t.createTBody();
+    for (const r of rows) {
+      const tr = tb.insertRow();
+      tr.innerHTML = `<td>${r.city}</td><td>${r.zip}</td><td>${money(r.v, metric)}</td>` +
+        `<td class="${cls(r.y1)}">${pct(r.y1)}</td><td class="${cls(r.chg)}">${pct(r.chg)}</td>`;
+      if (r.city === state.city) tr.style.fontWeight = 600;
+      tr.onclick = () => { state.city = r.city; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    }
+  }
+
+  function render() {
+    renderControls(); renderLine(); renderBars(); renderTable();
+    const x1 = latestMonth(state.metric);
+    document.getElementById("sub").textContent =
+      `Typical home values and rents by ZIP code for ${Object.keys(DATA.zipsByCity).length} cities, through ${mLabel(x1)}.`;
+  }
+
+  fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
+    d.zipsByCity = {};
+    for (const s of d.series) {
+      const z = (d.zipsByCity[s.city] ||= []);
+      if (!z.includes(s.zip)) z.push(s.zip);
+    }
+    for (const c in d.zipsByCity) d.zipsByCity[c].sort();
+    DATA = d;
+    document.getElementById("updated").textContent = `Last built ${d.updated}.`;
+    render();
+    let w = document.body.clientWidth;
+    new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; renderLine(); renderBars(); } }).observe(document.body);
+  }).catch(e => { document.getElementById("sub").textContent = "Couldn't load data.json: " + e; });
+})();
+</script>
+</body>
+</html>

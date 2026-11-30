@@ -22,6 +22,6 @@ jobs:
         run: |
           git config user.name "housing-tracker-bot"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data
+          git add data docs/data.json
           git diff --cached --quiet || git commit -m "Zillow data for $(date +%Y-%m)"
           git push
