@@ -18,6 +18,43 @@ home_value,92841,Garden Grove,2026-10,1026025.87,0.3,4.2
 home_value,92843,Garden Grove,2026-10,968785.89,0.2,5.2
 home_value,92844,Garden Grove,2026-10,938453.21,0.4,5.5
 home_value,92845,Garden Grove,2026-10,1111011.26,0.2,4.6
+home_value_2br,90630,Cypress,2026-10,691414.88,-0.1,0.4
+home_value_2br,90720,Los Alamitos,2026-10,862839.31,-0.4,0.2
+home_value_2br,90740,Seal Beach,2026-10,448055.63,-0.6,2.4
+home_value_2br,90742,Sunset Beach,2026-10,1580411.27,-0.4,1.4
+home_value_2br,92626,Costa Mesa,2026-10,768741.84,-0.0,1.0
+home_value_2br,92627,Costa Mesa,2026-10,1000347.35,-0.4,2.0
+home_value_2br,92646,Huntington Beach,2026-10,749936.27,-0.3,2.7
+home_value_2br,92647,Huntington Beach,2026-10,600572.9,-0.4,1.1
+home_value_2br,92648,Huntington Beach,2026-10,971864.34,-0.3,1.8
+home_value_2br,92649,Huntington Beach,2026-10,762749.74,-0.3,2.5
+home_value_2br,92655,Midway City,2026-10,768226.86,0.3,7.0
+home_value_2br,92683,Westminster,2026-10,759118.07,0.0,1.0
+home_value_2br,92708,Fountain Valley,2026-10,699638.45,-0.0,3.1
+home_value_2br,92840,Garden Grove,2026-10,625728.67,-0.3,0.7
+home_value_2br,92841,Garden Grove,2026-10,780537.64,-0.1,0.7
+home_value_2br,92843,Garden Grove,2026-10,651093.0,-0.3,1.5
+home_value_2br,92844,Garden Grove,2026-10,626755.0,0.0,2.4
+home_value_2br,92845,Garden Grove,2026-10,696007.88,0.1,1.6
+home_value_3br,90630,Cypress,2026-10,967902.48,0.2,3.2
+home_value_3br,90720,Los Alamitos,2026-10,1493385.02,0.6,5.9
+home_value_3br,90740,Seal Beach,2026-10,1629256.76,0.0,6.3
+home_value_3br,90742,Sunset Beach,2026-10,2176699.04,-0.2,4.6
+home_value_3br,90743,Seal Beach,2026-10,2849036.51,-1.3,11.1
+home_value_3br,92626,Costa Mesa,2026-10,1366542.53,0.6,6.9
+home_value_3br,92627,Costa Mesa,2026-10,1373400.11,0.1,5.1
+home_value_3br,92646,Huntington Beach,2026-10,1278812.68,0.3,6.2
+home_value_3br,92647,Huntington Beach,2026-10,1183559.56,0.3,5.0
+home_value_3br,92648,Huntington Beach,2026-10,1558778.92,0.3,4.7
+home_value_3br,92649,Huntington Beach,2026-10,1306119.38,-0.0,5.0
+home_value_3br,92655,Midway City,2026-10,1066510.93,0.7,9.3
+home_value_3br,92683,Westminster,2026-10,1026165.28,0.3,5.3
+home_value_3br,92708,Fountain Valley,2026-10,1251231.4,0.3,5.8
+home_value_3br,92840,Garden Grove,2026-10,970754.59,0.2,4.7
+home_value_3br,92841,Garden Grove,2026-10,1001464.69,0.3,4.0
+home_value_3br,92843,Garden Grove,2026-10,957003.67,0.2,5.0
+home_value_3br,92844,Garden Grove,2026-10,919075.28,0.4,5.3
+home_value_3br,92845,Garden Grove,2026-10,1068593.99,0.2,4.2
 rent,90630,Cypress,2026-10,2937.76,0.8,3.9
 rent,90720,Los Alamitos,2026-10,3320.04,0.1,2.1
 rent,90740,Seal Beach,2026-10,2925.22,2.3,-2.6
