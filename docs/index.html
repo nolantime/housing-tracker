@@ -24,6 +24,7 @@
     --bar: #257de0;
     --q1: #cce3fd; --q2: #84b9f3; --q3: #338ced; --q4: #1b64be; --q5: #0e3d7e;
     --nodata: #d9d9d6;
+    --tile-filter: grayscale(1) contrast(0.85) brightness(1.05);
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -36,6 +37,7 @@
       --bar: #338ced;
       --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
       --nodata: #3a3a36;
+      --tile-filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
     }
   }
   :root[data-theme="dark"] {
@@ -48,6 +50,7 @@
     --bar: #338ced;
     --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
     --nodata: #3a3a36;
+    --tile-filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
   }
   * { box-sizing: border-box; }
   body {
@@ -110,6 +113,8 @@
   .scale span { display: inline-flex; align-items: center; gap: 6px; }
   .scale i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
   .leaflet-container { font: inherit; }
+  .leaflet-tile-pane { filter: var(--tile-filter); }
+  @media print { .scale i, #map path { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
   .leaflet-tooltip.ziptip { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 8px 10px; font-size: 13px; }
   .leaflet-tooltip.ziptip::before { display: none; }
   .leaflet-control-attribution { font-size: 11px; }
@@ -458,11 +463,11 @@
 
     if (!MAP) {
       MAP = L.map(box, { scrollWheelZoom: false, zoomSnap: 0.25 });
-      const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light"
-        || document.documentElement.dataset.theme === "dark";
-      L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {
-        maxZoom: 18, subdomains: "abcd",
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · ZIP shapes: US Census ZCTA',
+      // Standard OpenStreetMap tiles (no API key). They're desaturated in CSS
+      // (--tile-filter) so the ZIP shading stands out, and inverted in dark mode.
+      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ZIP shapes: US Census ZCTA',
       }).addTo(MAP);
       LAYER = L.geoJSON(SHAPES, {
         onEachFeature: (f, layer) => {
