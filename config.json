@@ -24,11 +24,24 @@
   "extra_zips": [],
   "exclude_zips": [],
 
+  "_metrics": "A metric marked optional doesn't fail the run if its download fails (its saved history is kept).",
   "metrics": {
     "home_value": {
       "label": "Typical home value (ZHVI, all homes, mid-tier, smoothed, seasonally adjusted)",
       "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv",
       "enabled": true
+    },
+    "home_value_2br": {
+      "label": "Typical 2-bedroom home value (ZHVI 2-bedroom, mid-tier, smoothed, seasonally adjusted)",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_2_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv",
+      "enabled": true,
+      "optional": true
+    },
+    "home_value_3br": {
+      "label": "Typical 3-bedroom home value (ZHVI 3-bedroom, mid-tier, smoothed, seasonally adjusted)",
+      "url": "https://files.zillowstatic.com/research/public_csvs/zhvi/Zip_zhvi_bdrmcnt_3_uc_sfrcondo_tier_0.33_0.67_sm_sa_month.csv",
+      "enabled": true,
+      "optional": true
     },
     "rent": {
       "label": "Typical rent (ZORI, all homes, smoothed)",
@@ -36,6 +49,9 @@
       "enabled": true
     }
   },
+
+  "_commute_to": "Where make_commute.py measures the commute to (downtown Santa Monica).",
+  "commute_to": {"name": "Santa Monica", "lat": 34.0158, "lng": -118.4946},
 
   "output_dir": "data",
   "site_data": "docs/data.json"
