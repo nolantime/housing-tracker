@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NW Orange County Housing</title>
 <meta name="description" content="Typical home values and rents by ZIP code for northwest Orange County, from Zillow Research's free monthly data.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
   :root {
     color-scheme: light;
@@ -20,6 +22,8 @@
     --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
     --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
     --bar: #257de0;
+    --q1: #cce3fd; --q2: #84b9f3; --q3: #338ced; --q4: #1b64be; --q5: #0e3d7e;
+    --nodata: #d9d9d6;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
@@ -30,6 +34,8 @@
       --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
       --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
       --bar: #338ced;
+      --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
+      --nodata: #3a3a36;
     }
   }
   :root[data-theme="dark"] {
@@ -40,6 +46,8 @@
     --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
     --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
     --bar: #338ced;
+    --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
+    --nodata: #3a3a36;
   }
   * { box-sizing: border-box; }
   body {
@@ -95,6 +103,16 @@
     th, td { padding: 6px 6px; font-size: 13px; }
     .card { padding: 14px 12px 8px; }
   }
+  #map { height: 440px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); z-index: 0; }
+  @media (max-width: 560px) { #map { height: 340px; } }
+  .map-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
+  .scale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 2px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .scale span { display: inline-flex; align-items: center; gap: 6px; }
+  .scale i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+  .leaflet-container { font: inherit; }
+  .leaflet-tooltip.ziptip { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 8px 10px; font-size: 13px; }
+  .leaflet-tooltip.ziptip::before { display: none; }
+  .leaflet-control-attribution { font-size: 11px; }
   footer { color: var(--text-2); font-size: 13px; margin-top: 28px; }
   footer a { color: var(--accent); }
   .empty { color: var(--text-2); padding: 40px 0; text-align: center; }
@@ -110,6 +128,18 @@
     <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
     <label class="ctl">City <select id="citySel"></select></label>
   </div>
+
+  <section class="card">
+    <div class="map-head">
+      <div>
+        <h2 id="mapTitle">Tracked ZIP codes</h2>
+        <p class="note" id="mapNote"></p>
+      </div>
+      <div class="seg" role="group" aria-label="Shade map by" id="shadeSeg"></div>
+    </div>
+    <div id="map" role="img" aria-label="Map of tracked ZIP codes"></div>
+    <div class="scale" id="mapScale"></div>
+  </section>
 
   <section class="card">
     <h2 id="lineTitle">Trend</h2>
@@ -141,8 +171,8 @@
   const METRICS = { home_value: "Home value", rent: "Rent" };
   const RANGES = [["2Y", 24], ["5Y", 60], ["10Y", 120], ["All", 0]];
   const SLOTS = 8;
-  const state = { metric: "home_value", range: 60, city: "Huntington Beach", sort: { key: "chg", dir: -1 } };
-  let DATA = null;
+  const state = { metric: "home_value", range: 60, city: "Huntington Beach", shade: "v", sort: { key: "chg", dir: -1 } };
+  let DATA = null, SHAPES = null, MAP = null, LAYER = null;
 
   // ---------- helpers ----------
   const mi = m => { const [y, mo] = m.split("-").map(Number); return y * 12 + mo - 1; };
@@ -389,14 +419,91 @@
     }
   }
 
+  // ---------- map ----------
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  function quantileBreaks(vals, n) {
+    const v = [...vals].sort((a, b) => a - b), out = [];
+    for (let k = 1; k < n; k++) out.push(v[Math.min(v.length - 1, Math.floor(k * v.length / n))]);
+    return out;
+  }
+  function renderMap() {
+    const box = document.getElementById("map");
+    const metric = state.metric, rows = changeRows(), byZip = Object.fromEntries(rows.map(r => [r.zip, r]));
+    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0] : "All-time";
+    seg(document.getElementById("shadeSeg"), [[`Latest ${METRICS[metric].toLowerCase()}`, "v"], [`${rangeName} change`, "chg"]],
+      v => v === state.shade, v => state.shade = v);
+    if (!SHAPES || typeof L === "undefined") {
+      box.innerHTML = '<p class="empty">Map couldn\'t load.</p>'; return;
+    }
+    const key = state.shade, fmt = v => key === "v" ? money(v, metric) : pct(v);
+    const vals = rows.map(r => r[key]).filter(v => v != null);
+    const brk = quantileBreaks(vals, 5);
+    const bin = v => v == null ? null : brk.filter(b => v >= b).length + 1;
+    const nZip = new Set(SHAPES.features.map(f => f.properties.zip)).size;
+    document.getElementById("mapTitle").textContent = `${nZip} tracked ZIP codes`;
+    document.getElementById("mapNote").textContent =
+      `Shaded by ${key === "v" ? `latest ${METRICS[metric].toLowerCase()} (${mLabel(latestMonth(metric))})` : `${METRICS[metric].toLowerCase()} change, ${rangeName === "All-time" ? "all history" : "last " + rangeName.replace("Y", " years")}`}, in five equal-count groups. Hover for details, click to chart a city.`;
+
+    // legend
+    const sc = document.getElementById("mapScale"); sc.innerHTML = "";
+    const edges = [Math.min(...vals), ...brk, Math.max(...vals)];
+    for (let k = 0; k < 5; k++) {
+      const sp = document.createElement("span");
+      sp.innerHTML = `<i style="background:var(--q${k + 1})"></i>${fmt(edges[k])} – ${fmt(edges[k + 1])}`;
+      sc.appendChild(sp);
+    }
+    if (rows.length < nZip || vals.length < rows.length) {
+      const sp = document.createElement("span"); sp.innerHTML = `<i style="background:var(--nodata)"></i>No data`; sc.appendChild(sp);
+    }
+
+    if (!MAP) {
+      MAP = L.map(box, { scrollWheelZoom: false, zoomSnap: 0.25 });
+      const dark = matchMedia("(prefers-color-scheme: dark)").matches && document.documentElement.dataset.theme !== "light"
+        || document.documentElement.dataset.theme === "dark";
+      L.tileLayer(`https://{s}.basemaps.cartocdn.com/${dark ? "dark_all" : "light_all"}/{z}/{x}/{y}{r}.png`, {
+        maxZoom: 18, subdomains: "abcd",
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a> · ZIP shapes: US Census ZCTA',
+      }).addTo(MAP);
+      LAYER = L.geoJSON(SHAPES, {
+        onEachFeature: (f, layer) => {
+          layer.on("click", () => { const r = byZipNow()[f.properties.zip]; if (r) { state.city = r.city; render(); } });
+          layer.on("mouseover", () => layer.setStyle({ weight: 3 }));
+          layer.on("mouseout", () => LAYER.resetStyle(layer));
+        },
+      }).addTo(MAP);
+      MAP.fitBounds(LAYER.getBounds(), { padding: [12, 12] });
+    }
+    const cityOf = z => (DATA.series.find(s => s.zip === z) || {}).city || "";
+    LAYER.options.style = f => {
+      const z = f.properties.zip, r = byZip[z], b = r ? bin(r[key]) : null, on = cityOf(z) === state.city;
+      return { fillColor: b ? css(`--q${b}`) : css("--nodata"), fillOpacity: 0.85,
+        color: on ? css("--text") : css("--surface"), weight: on ? 2.5 : 1.2, opacity: 1 };
+    };
+    LAYER.eachLayer(layer => {
+      LAYER.resetStyle(layer);
+      const z = layer.feature.properties.zip, r = byZip[z], on = cityOf(z) === state.city;
+      if (on) layer.bringToFront();
+      layer.unbindTooltip().bindTooltip(
+        `<b>${cityOf(z)} · ${z}</b><br>` + (r
+          ? `${METRICS[metric]}: ${money(r.v, metric)}<br>12-month: <span class="${cls(r.y1)}">${pct(r.y1)}</span><br>${rangeName} change: <span class="${cls(r.chg)}">${pct(r.chg)}</span>`
+          : `No ${METRICS[metric].toLowerCase()} data from Zillow`),
+        { sticky: true, className: "ziptip", direction: "top", offset: [0, -8] });
+    });
+  }
+  const byZipNow = () => Object.fromEntries(changeRows().map(r => [r.zip, r]));
+
   function render() {
-    renderControls(); renderLine(); renderBars(); renderTable();
+    renderControls(); renderMap(); renderLine(); renderBars(); renderTable();
     const x1 = latestMonth(state.metric);
     document.getElementById("sub").textContent =
       `Typical home values and rents by ZIP code for ${Object.keys(DATA.zipsByCity).length} cities, through ${mLabel(x1)}.`;
   }
 
-  fetch("data.json", { cache: "no-cache" }).then(r => r.json()).then(d => {
+  Promise.all([
+    fetch("data.json", { cache: "no-cache" }).then(r => r.json()),
+    fetch("zips.geojson").then(r => r.json()).catch(() => null),
+  ]).then(([d, shapes]) => {
+    SHAPES = shapes;
     d.zipsByCity = {};
     for (const s of d.series) {
       const z = (d.zipsByCity[s.city] ||= []);

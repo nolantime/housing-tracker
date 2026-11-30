@@ -25,7 +25,9 @@ Python 3 only, no extra packages:
 Zillow refreshes these files around the middle of each month, so a run on the 20th picks up the new month. Each run rewrites history from Zillow's full file, so a missed month is filled in next time.
 
 ## Chart page
-`docs/index.html` charts home value and rent per ZIP for any city, compares the change over 2, 5, 10 years or all history across every ZIP, and lists everything in a sortable table. It reads `docs/data.json`, so it updates whenever the monthly job runs.
+`docs/index.html` maps every tracked ZIP (shaded by latest value or by change), charts home value and rent per ZIP for any city, compares the change over 2, 5, 10 years or all history across every ZIP, and lists everything in a sortable table. It reads `docs/data.json`, so it updates whenever the monthly job runs.
+
+The map's ZIP outlines live in `docs/zips.geojson` (Census ZIP Code Tabulation Areas). After adding ZIPs to the tracker, run `python3 make_zip_map.py` once to add their outlines.
 
 To publish it with GitHub Pages: Settings → Pages → Build and deployment → Deploy from a branch → `main`, folder `/docs`. It will be at `https://<user>.github.io/housing-tracker/`.
 
