@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NW Orange County Housing</title>
-<meta name="description" content="Typical home values and rents by ZIP code for northwest Orange County, from Zillow Research's free monthly data.">
+<title>NW Orange County House Hunt</title>
+<meta name="description" content="Compare 2-bedroom home prices, rents, monthly cost and the commute to Santa Monica for every ZIP code in northwest Orange County, from Zillow Research's free monthly data.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
@@ -12,394 +12,570 @@
     color-scheme: light;
     --surface: #ffffff;
     --surface-2: #f6f6f4;
+    --surface-3: #eeeeea;
     --border: #e3e3df;
     --grid: #ececea;
     --text: #191919;
     --text-2: #666666;
-    --accent: #257de0;
+    --accent: #1b64be;
+    --accent-soft: #e6f0fc;
     --up: #006c10;
     --down: #b3261e;
-    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
-    --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2; --s8: #ec4647;
-    --bar: #257de0;
+    --warn-bg: #fff6e0; --warn-border: #f0d48a;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894;
     --q1: #cce3fd; --q2: #84b9f3; --q3: #338ced; --q4: #1b64be; --q5: #0e3d7e;
     --nodata: #d9d9d6;
-    --tile-filter: grayscale(1) contrast(0.85) brightness(1.05);
+    --tile-overview: saturate(0.35) contrast(0.9) brightness(1.03);
+    --tile-zoomed: none;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --surface: #191919; --surface-2: #222220; --border: #34342f; --grid: #2c2c29;
-      --text: #efefef; --text-2: #9c9c9c; --accent: #338ced;
+      --surface: #191919; --surface-2: #222220; --surface-3: #2b2b28; --border: #34342f; --grid: #2c2c29;
+      --text: #efefef; --text-2: #a3a3a3; --accent: #6aa9f2; --accent-soft: #1b2a3d;
       --up: #4cc764; --down: #f07a7a;
-      --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-      --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-      --bar: #338ced;
+      --warn-bg: #2e2715; --warn-border: #5c4b1f;
+      --s1: #338ced; --s2: #e76624; --s3: #00a888;
       --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
       --nodata: #3a3a36;
-      --tile-filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+      --tile-overview: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+      --tile-zoomed: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.95);
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --surface: #191919; --surface-2: #222220; --border: #34342f; --grid: #2c2c29;
-    --text: #efefef; --text-2: #9c9c9c; --accent: #338ced;
+    --surface: #191919; --surface-2: #222220; --surface-3: #2b2b28; --border: #34342f; --grid: #2c2c29;
+    --text: #efefef; --text-2: #a3a3a3; --accent: #6aa9f2; --accent-soft: #1b2a3d;
     --up: #4cc764; --down: #f07a7a;
-    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
-    --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef; --s8: #eb6263;
-    --bar: #338ced;
+    --warn-bg: #2e2715; --warn-border: #5c4b1f;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888;
     --q1: #0e3d7e; --q2: #1757ac; --q3: #2370cd; --q4: #519ced; --q5: #9dc8f7;
     --nodata: #3a3a36;
-    --tile-filter: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+    --tile-overview: grayscale(1) invert(1) brightness(0.8) contrast(0.9);
+    --tile-zoomed: invert(1) hue-rotate(180deg) brightness(0.85) contrast(0.95);
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--surface); color: var(--text);
     font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   }
-  main { max-width: 1040px; margin: 0 auto; padding: 24px 16px 48px; }
-  h1 { font-size: 1.6rem; margin: 0 0 4px; letter-spacing: -0.01em; }
-  h2 { font-size: 1.1rem; margin: 0 0 2px; }
-  .sub { color: var(--text-2); margin: 0 0 20px; }
-  .controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; margin-bottom: 20px; }
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
+  h1 { font-size: 1.55rem; margin: 0 0 2px; letter-spacing: -0.01em; }
+  h2 { font-size: 1.1rem; margin: 0 0 4px; }
+  h3 { font-size: 0.95rem; margin: 0 0 6px; }
+  a { color: var(--accent); }
+  .sub { color: var(--text-2); margin: 0 0 12px; }
+  .musts { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; padding: 0; list-style: none; font-size: 14px; }
+  .musts li { background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; }
+  .musts li b { font-weight: 600; }
+  .musts small { color: var(--text-2); }
+
+  /* main layout: panel + map */
+  .explore { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 16px; align-items: start; margin-bottom: 28px; }
+  .mapwrap { position: sticky; top: 12px; order: 2; }
+  .panel { order: 1; min-width: 0; }
+  #map { height: min(78vh, 720px); border-radius: 12px; border: 1px solid var(--border); background: var(--surface-2); z-index: 0; }
+  @media (max-width: 860px) {
+    .explore { grid-template-columns: 1fr; }
+    .mapwrap { position: static; order: 1; }
+    .panel { order: 2; }
+    #map { height: 58vh; min-height: 320px; }
+  }
+  .maptools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+  .scale { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .scale span { display: inline-flex; align-items: center; gap: 5px; }
+  .scale i { width: 13px; height: 13px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+  .maphint { font-size: 12.5px; color: var(--text-2); margin: 6px 0 0; }
+
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; flex-wrap: wrap; }
   .seg button {
-    font: inherit; font-size: 14px; border: 0; background: transparent; color: var(--text-2);
-    padding: 6px 12px; cursor: pointer; min-height: 34px;
+    font: inherit; font-size: 13.5px; border: 0; background: transparent; color: var(--text-2);
+    padding: 5px 11px; cursor: pointer; min-height: 32px;
   }
   .seg button + button { border-left: 1px solid var(--border); }
-  .seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); font-weight: 600; }
-  select {
-    font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
-    border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; min-height: 34px;
+  .seg button[aria-pressed="true"] { background: var(--surface-3); color: var(--text); font-weight: 600; }
+  .seg-label { font-size: 13px; color: var(--text-2); margin-right: 6px; }
+
+  .crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font-size: 14px; margin: 0 0 10px; }
+  .crumbs button { font: inherit; background: none; border: 0; padding: 2px 4px; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+  .crumbs span.sep { color: var(--text-2); }
+  .crumbs b { padding: 2px 4px; }
+
+  /* clickable rows in the panel */
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .item {
+    display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; width: 100%; text-align: left;
+    font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 12px; cursor: pointer;
   }
-  label.ctl { display: inline-flex; gap: 8px; align-items: center; color: var(--text-2); font-size: 14px; }
-  .card { border: 1px solid var(--border); border-radius: 12px; padding: 18px 18px 12px; margin-bottom: 20px; }
-  .card .note { color: var(--text-2); font-size: 13px; margin: 0 0 12px; }
+  .item:hover, .item:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .item.hot { border-color: var(--accent); background: var(--accent-soft); }
+  .item .name { font-weight: 600; }
+  .item .big { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .item .meta { color: var(--text-2); font-size: 13px; }
+  .item .meta.r { text-align: right; }
+  .hint { color: var(--text-2); font-size: 13px; margin: 0 0 10px; }
+
+  /* detail panel */
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  .tile { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: var(--surface); }
+  .tile .k { font-size: 12.5px; color: var(--text-2); }
+  .tile .v { font-size: 1.35rem; font-weight: 650; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .tile .d { font-size: 12.5px; color: var(--text-2); }
+  .tile.wide { grid-column: 1 / -1; }
+  .card { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+  .note { color: var(--text-2); font-size: 13px; margin: 0 0 8px; }
+  .callout { background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 10px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
+  .callout b { font-weight: 600; }
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .vs .col { background: var(--surface-2); border-radius: 8px; padding: 10px; }
+  .vs .v { font-size: 1.25rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .vs .k { font-size: 12.5px; color: var(--text-2); }
+  .verdict { margin: 10px 0 0; font-size: 14px; }
+  details.assume { margin-top: 10px; font-size: 13.5px; }
+  details.assume summary { cursor: pointer; color: var(--accent); }
+  .assume-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; margin-top: 8px; }
+  .assume-grid label { display: flex; flex-direction: column; gap: 2px; font-size: 12.5px; color: var(--text-2); }
+  input[type=number] {
+    font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
+    border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; width: 100%;
+  }
+  .links { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .links a {
+    display: block; text-decoration: none; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    font-size: 13.5px; color: var(--text); background: var(--surface);
+  }
+  .links a:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .links a b { display: block; color: var(--accent); font-weight: 600; }
+  .links a span { color: var(--text-2); font-size: 12.5px; }
+
   .chart { position: relative; width: 100%; }
   .chart svg { display: block; width: 100%; overflow: visible; }
-  .chart text { fill: var(--text-2); font-size: 12px; }
-  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 4px 0 10px; font-size: 13px; }
+  .chart text { fill: var(--text-2); font-size: 11.5px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 4px 0 8px; font-size: 12.5px; }
   .legend span { display: inline-flex; align-items: center; gap: 6px; }
   .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart-head { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: space-between; align-items: center; margin-bottom: 6px; }
   .tip {
     position: absolute; pointer-events: none; background: var(--surface); border: 1px solid var(--border);
-    border-radius: 8px; padding: 8px 10px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
+    border-radius: 8px; padding: 7px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.12);
     white-space: nowrap; display: none; z-index: 2;
   }
   .tip b { display: block; margin-bottom: 2px; }
-  .tip .row { display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .tip .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
   .tip .row i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; margin-right: 6px; }
-  .tip .v { font-variant-numeric: tabular-nums; margin-left: 12px; }
-  .table-wrap { overflow-x: auto; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
-  th, td { text-align: right; padding: 7px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
-  th:first-child, td:first-child, th:nth-child(2), td:nth-child(2) { text-align: left; }
-  th { color: var(--text-2); font-weight: 600; cursor: pointer; user-select: none; }
-  th[aria-sort="ascending"]::after { content: " ▲"; font-size: 10px; }
-  th[aria-sort="descending"]::after { content: " ▼"; font-size: 10px; }
-  tbody tr { cursor: pointer; }
-  tbody tr:hover { background: var(--surface-2); }
+
   .up { color: var(--up); }
   .down { color: var(--down); }
-  @media (max-width: 560px) {
-    th, td { padding: 6px 6px; font-size: 13px; }
-    .card { padding: 14px 12px 8px; }
-  }
-  #map { height: 440px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); z-index: 0; }
-  @media (max-width: 560px) { #map { height: 340px; } }
-  .map-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 8px 16px; }
-  .scale { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 10px 0 2px; font-size: 13px; color: var(--text-2); font-variant-numeric: tabular-nums; }
-  .scale span { display: inline-flex; align-items: center; gap: 6px; }
-  .scale i { width: 14px; height: 14px; border-radius: 3px; display: inline-block; border: 1px solid var(--border); }
+
+  /* compare table */
+  section.full { margin-bottom: 28px; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 8px 10px; border-bottom: 1px solid var(--grid); white-space: nowrap; }
+  th:nth-child(-n+2), td:nth-child(-n+2) { text-align: left; }
+  thead th { color: var(--text-2); font-weight: 600; font-size: 13px; background: var(--surface-2); position: sticky; top: 0; }
+  th button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  th[aria-sort="ascending"] button::after { content: " ▲"; font-size: 9px; }
+  th[aria-sort="descending"] button::after { content: " ▼"; font-size: 9px; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: var(--surface-2); }
+  tbody tr.hot { background: var(--accent-soft); font-weight: 600; }
+  tbody tr:last-child td { border-bottom: 0; }
+  td .sm { color: var(--text-2); font-size: 12.5px; }
+
+  .about { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+  .about .card { margin: 0; font-size: 14px; }
+  .about ul { margin: 0; padding-left: 18px; }
+  .about li { margin-bottom: 4px; }
+  footer { color: var(--text-2); font-size: 13px; margin-top: 24px; }
+
   .leaflet-container { font: inherit; }
-  .leaflet-tile-pane { filter: var(--tile-filter); }
-  @media print { .scale i, #map path { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
-  .leaflet-tooltip.ziptip { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 8px 10px; font-size: 13px; }
+  .leaflet-tile-pane { filter: var(--tile-overview); transition: filter .3s; }
+  .zoomed .leaflet-tile-pane { filter: var(--tile-zoomed); }
+  .leaflet-tooltip.ziptip { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.15); padding: 7px 9px; font-size: 13px; }
   .leaflet-tooltip.ziptip::before { display: none; }
+  .leaflet-tooltip.ziplabel { background: transparent; border: 0; box-shadow: none; padding: 0; font-size: 11px; font-weight: 700; color: #111; text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff; }
+  .leaflet-tooltip.ziplabel::before { display: none; }
   .leaflet-control-attribution { font-size: 11px; }
-  footer { color: var(--text-2); font-size: 13px; margin-top: 28px; }
-  footer a { color: var(--accent); }
-  .empty { color: var(--text-2); padding: 40px 0; text-align: center; }
+  .leaflet-bar a.resetbtn { width: auto; padding: 0 10px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .empty { color: var(--text-2); padding: 30px 0; text-align: center; }
+  @media print { .scale i, #map path { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 </style>
 </head>
 <body>
 <main>
-  <h1>NW Orange County housing</h1>
-  <p class="sub" id="sub">Typical home values and rents by ZIP code. Loading…</p>
+  <h1>House hunting in NW Orange County</h1>
+  <p class="sub" id="sub">Buy or rent, ZIP by ZIP. Loading…</p>
+  <ul class="musts" aria-label="What this page is set up for">
+    <li><b>2+ bedrooms</b> <small>· 2-bedroom prices from Zillow</small></li>
+    <li><b>Private garage</b> <small>· check listings, not in the data</small></li>
+    <li><b>Ride to Santa Monica</b> <small>· distance per ZIP</small></li>
+  </ul>
 
-  <div class="controls">
-    <div class="seg" role="group" aria-label="Metric" id="metricSeg"></div>
-    <div class="seg" role="group" aria-label="Time range" id="rangeSeg"></div>
-    <label class="ctl">City <select id="citySel"></select></label>
+  <div class="explore">
+    <div class="mapwrap">
+      <div class="maptools">
+        <div><span class="seg-label">Color map by</span><div class="seg" role="group" aria-label="Color map by" id="shadeSeg"></div></div>
+      </div>
+      <div id="map" aria-label="Map of ZIP codes. Click a ZIP to zoom in."></div>
+      <div class="scale" id="mapScale"></div>
+      <p class="maphint" id="mapHint">Click any ZIP to zoom in and see its streets. Click the map first to zoom with your scroll wheel.</p>
+    </div>
+
+    <div class="panel" id="panel" aria-live="polite"></div>
   </div>
 
-  <section class="card">
-    <div class="map-head">
-      <div>
-        <h2 id="mapTitle">Tracked ZIP codes</h2>
-        <p class="note" id="mapNote"></p>
-      </div>
-      <div class="seg" role="group" aria-label="Shade map by" id="shadeSeg"></div>
-    </div>
-    <div id="map" role="img" aria-label="Map of tracked ZIP codes"></div>
-    <div class="scale" id="mapScale"></div>
-  </section>
-
-  <section class="card">
-    <h2 id="lineTitle">Trend</h2>
-    <p class="note" id="lineNote"></p>
-    <div class="legend" id="legend"></div>
-    <div class="chart" id="lineChart"></div>
-  </section>
-
-  <section class="card">
-    <h2 id="barTitle">Change by ZIP</h2>
-    <p class="note" id="barNote"></p>
-    <div class="chart" id="barChart"></div>
-  </section>
-
-  <section class="card">
-    <h2>All tracked ZIPs</h2>
-    <p class="note">Click a row to chart that city. Click a column to sort.</p>
+  <section class="full">
+    <h2>Compare every ZIP</h2>
+    <p class="note" id="tblNote">Click a row to zoom the map to it. Click a column to sort.</p>
     <div class="table-wrap"><table id="tbl"></table></div>
   </section>
 
+  <section class="full">
+    <h2>What the numbers mean</h2>
+    <div class="about">
+      <div class="card">
+        <h3>Prices</h3>
+        <ul>
+          <li><b>2-bedroom value</b> is Zillow's typical value (ZHVI) for 2-bedroom homes in the ZIP, houses and condos together, mid-priced homes only.</li>
+          <li>It is an estimate of what homes are worth, not an asking price. Listings can run higher or lower.</li>
+          <li>Many 2-bedroom condos have carports or assigned spaces rather than a private garage, so a garage often means paying closer to the 3-bedroom figure.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Rents</h3>
+        <ul>
+          <li><b>Typical rent</b> is Zillow's observed rent index (ZORI) for all rentals, every size together. Zillow doesn't publish ZIP rents by bedroom count.</li>
+          <li>A 2-bedroom with a garage will usually rent for more than this.</li>
+          <li>Zillow has no rent data for Midway City or Sunset Beach, and only a few months for some Garden Grove ZIPs.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Commute</h3>
+        <ul>
+          <li>Miles and minutes are driving from the middle of the ZIP to downtown Santa Monica with <b>no traffic</b> (OpenStreetMap routing).</li>
+          <li>Rush hour on the 405 can take far longer. Lane splitting is legal for motorcycles in California, which helps.</li>
+          <li>Use "Check today's ride" for a live route with traffic.</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Monthly cost to own</h3>
+        <ul>
+          <li>Principal and interest on a 30-year loan, plus property tax, insurance and HOA, using the assumptions you set in any ZIP's details.</li>
+          <li>It leaves out maintenance and Mello-Roos taxes, and it isn't financial advice. Check with a lender.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <footer>
-    Data: <a href="https://www.zillow.com/research/data/">Zillow Research</a>, ZHVI (typical home value, mid-tier, smoothed, seasonally adjusted) and ZORI (typical rent, smoothed).
-    Refreshed monthly by a GitHub Action. <span id="updated"></span>
+    Data: <a href="https://www.zillow.com/research/data/">Zillow Research</a> (ZHVI home values by bedroom count, ZORI rents), refreshed monthly by a GitHub Action.
+    Routing: <a href="https://project-osrm.org/">OSRM</a> on OpenStreetMap. ZIP shapes: US Census ZCTA. <span id="updated"></span>
   </footer>
 </main>
 
 <script>
 (() => {
-  const METRICS = { home_value: "Home value", rent: "Rent" };
-  const RANGES = [["2Y", 24], ["5Y", 60], ["10Y", 120], ["All", 0]];
-  const SLOTS = 8;
-  const state = { metric: "home_value", range: 60, city: "Huntington Beach", shade: "v", sort: { key: "chg", dir: -1 } };
-  let DATA = null, SHAPES = null, MAP = null, LAYER = null;
+  // ---------- settings ----------
+  const DEFAULT_ASSUME = { rate: 6.25, down: 20, tax: 1.15, ins: 175, hoa: 0 };
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch { return d; } },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+  };
+  const state = {
+    view: { type: "all" },          // {type:"all"} | {type:"city", city} | {type:"zip", zip}
+    shade: "price",                  // map coloring: price | rent | commute
+    chart: "buy", range: 120,
+    sort: { key: "price", dir: 1 },
+    assume: Object.assign({}, DEFAULT_ASSUME, store.get("ht-assume", {})),
+  };
+  // Local context Zillow's numbers can't show. Keep these short and factual.
+  const ZIP_NOTES = {
+    "90740": "This ZIP includes Leisure World, a large 55+ community of co-ops and condos, which pulls the typical 2-bedroom value well below the rest of Seal Beach.",
+  };
+  let DATA, SHAPES, COMMUTE, ZIPS = {}, CITIES = {}, MAP, LAYER, LABELS;
 
   // ---------- helpers ----------
   const mi = m => { const [y, mo] = m.split("-").map(Number); return y * 12 + mo - 1; };
-  const mStr = i => `${Math.floor(i / 12)}-${String(i % 12 + 1).padStart(2, "0")}`;
   const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
   const mLabel = i => `${MON[i % 12]} ${Math.floor(i / 12)}`;
-  const money = (v, metric) => metric === "rent"
-    ? "$" + Math.round(v).toLocaleString()
-    : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + Math.round(v / 1000) + "K";
-  const moneyAxis = (v, metric) => metric === "rent"
-    ? "$" + (v >= 1000 ? (v / 1000).toFixed(v % 1000 ? 1 : 0) + "K" : v)
-    : v >= 1e6 ? "$" + (v / 1e6).toFixed(v % 1e6 ? 1 : 0) + "M" : "$" + Math.round(v / 1000) + "K";
+  const usd = v => v == null ? "–" : "$" + Math.round(v).toLocaleString();
+  const big = v => v == null ? "–" : v >= 1e6 ? "$" + (v / 1e6).toFixed(2) + "M" : "$" + Math.round(v / 1000) + "K";
+  const axisMoney = (v, rent) => rent ? "$" + (v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "K" : v)
+    : v >= 1e6 ? "$" + (v / 1e6).toFixed(2).replace(/0$/, "").replace(/\.0$/, "") + "M" : "$" + Math.round(v / 1000) + "K";
   const pct = v => v == null || !isFinite(v) ? "–" : (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1) + "%";
   const cls = v => v == null ? "" : v > 0.05 ? "up" : v < -0.05 ? "down" : "";
-  const el = (tag, attrs = {}, text) => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const svgEl = (tag, attrs = {}, text) => {
     const n = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const k in attrs) n.setAttribute(k, attrs[k]);
     if (text != null) n.textContent = text;
     return n;
   };
-  function niceTicks(lo, hi, n = 5) {
+  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  function niceTicks(lo, hi, n = 4) {
     const span = hi - lo || 1, raw = span / n, mag = 10 ** Math.floor(Math.log10(raw));
     const step = [1, 2, 2.5, 5, 10].map(s => s * mag).find(s => span / s <= n) || 10 * mag;
     const t = []; for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) t.push(v);
     return t;
   }
-
-  // Each ZIP keeps the same color slot whatever is filtered: slot = its order within its city.
-  function zipSlot(s) {
-    const peers = DATA.zipsByCity[s.city];
-    return peers.indexOf(s.zip) % SLOTS + 1;
-  }
-  const seriesFor = (metric, city) => DATA.series.filter(s => s.metric === metric && (!city || s.city === city));
   const lastIdx = s => mi(s.start) + s.values.length - 1;
   const valAt = (s, i) => { const k = i - mi(s.start); return k >= 0 && k < s.values.length ? s.values[k] : null; };
-  function latestMonth(metric) { return Math.max(...seriesFor(metric).map(lastIdx)); }
-  function rangeStart(metric) {
-    const end = latestMonth(metric);
-    const first = Math.min(...seriesFor(metric).map(s => mi(s.start)));
-    return state.range ? Math.max(first, end - state.range) : first;
+  const latest = s => s ? { v: valAt(s, lastIdx(s)), i: lastIdx(s), y1: (() => { const a = valAt(s, lastIdx(s) - 12); return a ? (valAt(s, lastIdx(s)) / a - 1) * 100 : null; })() } : null;
+
+  // monthly cost to own a home at price p
+  function ownMonthly(p) {
+    if (p == null) return null;
+    const a = state.assume, loan = p * (1 - a.down / 100), r = a.rate / 100 / 12, n = 360;
+    const pi = r ? loan * r / (1 - (1 + r) ** -n) : loan / n;
+    return pi + p * a.tax / 100 / 12 + a.ins + a.hoa;
+  }
+  const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+  // ---------- data model ----------
+  function build() {
+    for (const s of DATA.series) {
+      const z = (ZIPS[s.zip] ||= { zip: s.zip, city: s.city, series: {} });
+      z.series[s.metric] = s;
+    }
+    for (const z of Object.values(ZIPS)) {
+      const b2 = latest(z.series.home_value_2br), b3 = latest(z.series.home_value_3br), all = latest(z.series.home_value), r = latest(z.series.rent);
+      z.b2 = b2; z.b3 = b3; z.all = all; z.rent = r;
+      // price shown for the 2-bedroom need: 2BR value, else all homes (flagged)
+      z.price = b2 ? b2.v : all ? all.v : null;
+      z.priceIs2br = !!b2;
+      z.priceChg = b2 ? b2.y1 : all ? all.y1 : null;
+      z.c = (COMMUTE && COMMUTE.zips[z.zip]) || null;
+      z.miles = z.c ? (z.c.road_mi ?? z.c.crow_mi) : null;
+      (CITIES[z.city] ||= []).push(z);
+    }
+    for (const c in CITIES) CITIES[c].sort((a, b) => a.zip.localeCompare(b.zip));
+  }
+  const has2br = () => Object.values(ZIPS).some(z => z.priceIs2br);
+  const priceLabel = () => has2br() ? "2-bed value" : "Home value";
+  const range = (arr) => { const v = arr.filter(x => x != null); return v.length ? [Math.min(...v), Math.max(...v)] : null; };
+  const fmtRange = (r, f) => !r ? "–" : r[0] === r[1] ? f(r[0]) : `${f(r[0])}–${f(r[1])}`;
+  const commuteText = z => !z.c ? "–" : z.c.road_mi != null
+    ? `${z.c.road_mi} mi · ${z.c.drive_min} min` : `~${z.c.crow_mi} mi straight line`;
+  const rideUrl = z => `https://www.google.com/maps/dir/?api=1&origin=${z.c.lat},${z.c.lng}&destination=${encodeURIComponent("Santa Monica, CA")}&travelmode=driving`;
+
+  // ---------- navigation ----------
+  function go(view, opts = {}) {
+    state.view = view;
+    renderPanel(); styleMap(); renderTable();
+    zoomTo(view);
+    if (opts.scroll && window.matchMedia("(max-width: 860px)").matches) {
+      document.getElementById("map").scrollIntoView({ behavior: "smooth", block: "start" });
+    } else if (opts.scroll) window.scrollTo({ top: 0, behavior: "smooth" });
+    const h = view.type === "zip" ? view.zip : view.type === "city" ? slug(view.city) : "";
+    history.replaceState(null, "", h ? "#" + h : location.pathname);
+  }
+  const selZips = () => state.view.type === "zip" ? [state.view.zip]
+    : state.view.type === "city" ? CITIES[state.view.city].map(z => z.zip) : [];
+
+  // ---------- panel ----------
+  function crumbs() {
+    const v = state.view, parts = [];
+    if (v.type === "all") parts.push(`<b>All areas</b>`);
+    else {
+      parts.push(`<button type="button" data-go="all">All areas</button>`);
+      const city = v.type === "city" ? v.city : ZIPS[v.zip].city;
+      if (v.type === "city") parts.push(`<span class="sep">›</span><b>${esc(city)}</b>`);
+      else parts.push(`<span class="sep">›</span><button type="button" data-go-city="${esc(city)}">${esc(city)}</button><span class="sep">›</span><b>${v.zip}</b>`);
+    }
+    return `<nav class="crumbs" aria-label="Where you are">${parts.join("")}</nav>`;
+  }
+  function renderPanel() {
+    const p = document.getElementById("panel"), v = state.view;
+    let html = crumbs();
+    if (v.type === "all") {
+      html += `<h2>Pick a city</h2><p class="hint">Or click a ZIP on the map. Prices are ${has2br() ? "typical 2-bedroom values" : "typical values for all homes"}; rent is typical for all rentals.</p><div class="list">`;
+      const cities = Object.keys(CITIES).sort((a, b) => Math.min(...CITIES[a].map(z => z.miles ?? 99)) - Math.min(...CITIES[b].map(z => z.miles ?? 99)));
+      for (const c of cities) {
+        const zs = CITIES[c];
+        const pr = range(zs.map(z => z.price)), rr = range(zs.map(z => z.rent && z.rent.v)), mr = range(zs.map(z => z.miles));
+        html += `<button type="button" class="item" data-go-city="${esc(c)}">
+          <span class="name">${esc(c)}</span><span class="big">${fmtRange(pr, big)}</span>
+          <span class="meta">${zs.length} ZIP${zs.length > 1 ? "s" : ""} · ${mr ? fmtRange(mr.map(Math.round), x => x) + " mi to Santa Monica" : ""}</span>
+          <span class="meta r">rent ${rr ? fmtRange(rr, usd) : "no data"}</span></button>`;
+      }
+      html += `</div><p class="hint" style="margin-top:10px">Sorted by distance to Santa Monica, closest first.</p>`;
+    } else if (v.type === "city") {
+      const zs = CITIES[v.city];
+      html += `<h2>${esc(v.city)}</h2><p class="hint">${zs.length} ZIP code${zs.length > 1 ? "s" : ""}, outlined on the map. Pick one for prices, monthly cost, commute and listings.</p><div class="list">`;
+      for (const z of zs) html += zipItem(z);
+      html += `</div>`;
+    } else {
+      html += zipDetail(ZIPS[v.zip]);
+    }
+    p.innerHTML = html;
+    wirePanel(p);
+  }
+  function zipItem(z) {
+    return `<button type="button" class="item" data-go-zip="${z.zip}">
+      <span class="name">${z.zip}${z.priceIs2br ? "" : ""}</span><span class="big">${big(z.price)}</span>
+      <span class="meta">${commuteText(z)}</span>
+      <span class="meta r">rent ${z.rent ? usd(z.rent.v) : "no data"}</span></button>`;
+  }
+  function zipDetail(z) {
+    const own = ownMonthly(z.price), rent = z.rent && z.rent.v, a = state.assume;
+    const when = z.all ? mLabel(z.all.i) : "";
+    let h = `<h2>${esc(z.city)} ${z.zip}</h2><p class="hint">Zillow figures for ${when}. The map shows this ZIP's streets.</p>`;
+    h += `<div class="tiles">
+      <div class="tile"><div class="k">${z.priceIs2br ? "Typical 2-bedroom value" : "Typical home value (all sizes)"}</div>
+        <div class="v">${big(z.price)}</div><div class="d"><span class="${cls(z.priceChg)}">${pct(z.priceChg)}</span> in 12 months</div></div>
+      <div class="tile"><div class="k">Typical rent (all rentals)</div>
+        <div class="v">${rent ? usd(rent) : "No data"}</div><div class="d">${z.rent ? `<span class="${cls(z.rent.y1)}">${pct(z.rent.y1)}</span> in 12 months` : "Zillow doesn't publish rent here"}</div></div>
+      <div class="tile wide"><div class="k">Commute to Santa Monica</div>
+        <div class="v">${z.c && z.c.road_mi != null ? `${z.c.road_mi} miles · ${z.c.drive_min} min` : z.c ? `About ${z.c.crow_mi} miles` : "–"}</div>
+        <div class="d">${z.c && z.c.road_mi != null ? "Driving distance and time with no traffic." : "Straight-line distance; road miles are longer."} ${z.c ? `<a href="${rideUrl(z)}" target="_blank" rel="noopener">Check today's ride ↗</a>` : ""}</div></div>
+    </div>`;
+    if (ZIP_NOTES[z.zip]) h += `<div class="callout">${ZIP_NOTES[z.zip]}</div>`;
+    if (!z.priceIs2br && has2br()) h += `<div class="callout">Zillow has no 2-bedroom estimate for this ZIP, so the price above is for homes of every size.</div>`;
+    else if (!has2br()) h += `<div class="callout">2-bedroom prices aren't loaded yet, so prices are for homes of every size. They appear after the next monthly data update.</div>`;
+
+    // own vs rent
+    h += `<div class="card"><h3>Buy or rent: monthly cost</h3><div class="vs">
+      <div class="col"><div class="k">Own a typical ${z.priceIs2br ? "2-bed" : "home"}</div><div class="v">${own ? usd(own) : "–"}<span class="k"> /mo</span></div>
+        <div class="k">${usd(z.price * a.down / 100)} down (${a.down}%)</div></div>
+      <div class="col"><div class="k">Rent a typical place</div><div class="v">${rent ? usd(rent) : "–"}<span class="k"> /mo</span></div>
+        <div class="k">${rent ? "all sizes; 2-bed with garage is usually more" : "no rent data"}</div></div>
+    </div>`;
+    if (own && rent) h += `<p class="verdict">Owning costs about <b>${usd(own - rent)}</b> more a month than typical rent, before any tax savings or equity.</p>`;
+    h += `<details class="assume"><summary>Change assumptions (${a.rate}% rate, ${a.down}% down)</summary><div class="assume-grid">
+      <label>Mortgage rate %<input type="number" step="0.05" min="0" data-a="rate" value="${a.rate}"></label>
+      <label>Down payment %<input type="number" step="1" min="0" max="100" data-a="down" value="${a.down}"></label>
+      <label>Property tax %/yr<input type="number" step="0.05" min="0" data-a="tax" value="${a.tax}"></label>
+      <label>Insurance $/mo<input type="number" step="10" min="0" data-a="ins" value="${a.ins}"></label>
+      <label>HOA $/mo<input type="number" step="25" min="0" data-a="hoa" value="${a.hoa}"></label>
+      <label>&nbsp;<button type="button" class="seg" style="padding:6px 10px;font:inherit;font-size:13px;cursor:pointer;background:var(--surface);color:var(--text)" data-reset>Reset</button></label>
+    </div><p class="note" style="margin-top:8px">30-year fixed loan. Saved in this browser only.</p></details></div>`;
+
+    h += `<div class="callout"><b>Garage and bedrooms:</b> Zillow's data can't filter by garage. These searches start you with 2+ bedrooms and a garage or parking filter where the site allows it. Check each listing's parking details for a private, enclosed garage.</div>`;
+    const zl = `https://www.zillow.com/${slug(z.city)}-ca-${z.zip}/`;
+    const zq = encodeURIComponent(JSON.stringify({ usersSearchTerm: z.zip, filterState: { beds: { min: 2 }, gar: { value: true } } }));
+    h += `<div class="links" style="margin-bottom:12px">
+      <a href="${zl}?searchQueryState=${zq}" target="_blank" rel="noopener"><b>2+ beds, garage ↗</b><span>Zillow · for sale</span></a>
+      <a href="${zl}rentals/" target="_blank" rel="noopener"><b>All rentals ↗</b><span>Zillow · for rent</span></a>
+      <a href="https://www.redfin.com/zipcode/${z.zip}/filter/min-beds=2,min-parking=1" target="_blank" rel="noopener"><b>2+ beds, parking ↗</b><span>Redfin · for sale</span></a>
+      <a href="https://www.redfin.com/zipcode/${z.zip}/apartments-for-rent/filter/min-beds=2" target="_blank" rel="noopener"><b>2+ bed rentals ↗</b><span>Redfin · for rent</span></a>
+    </div>`;
+
+    // trend chart
+    h += `<div class="card"><div class="chart-head"><h3 style="margin:0">Price history</h3>
+      <div class="seg" role="group" aria-label="Chart" id="chartSeg"></div></div>
+      <div class="seg" role="group" aria-label="Time range" id="rangeSeg" style="margin-bottom:6px"></div>
+      <div class="legend" id="legend"></div><div class="chart" id="lineChart"></div><p class="note" id="lineNote" style="margin-top:6px"></p></div>`;
+
+    // neighbours in city
+    const peers = CITIES[z.city].filter(p => p.zip !== z.zip);
+    if (peers.length) h += `<h3>Other ${esc(z.city)} ZIPs</h3><div class="list">${peers.map(zipItem).join("")}</div>`;
+    return h;
+  }
+  function wirePanel(p) {
+    p.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go({ type: "all" }));
+    p.querySelectorAll("[data-go-city]").forEach(b => b.onclick = () => go({ type: "city", city: b.dataset.goCity }));
+    p.querySelectorAll("[data-go-zip]").forEach(b => b.onclick = () => go({ type: "zip", zip: b.dataset.goZip }));
+    p.querySelectorAll("input[data-a]").forEach(inp => inp.onchange = () => {
+      const v = parseFloat(inp.value); if (!isFinite(v) || v < 0) return;
+      state.assume[inp.dataset.a] = v; store.set("ht-assume", state.assume);
+      const open = true; renderPanel(); renderTable();
+      const d = document.querySelector("details.assume"); if (d && open) d.open = true;
+    });
+    const rs = p.querySelector("[data-reset]");
+    if (rs) rs.onclick = () => { state.assume = Object.assign({}, DEFAULT_ASSUME); store.set("ht-assume", state.assume); renderPanel(); renderTable(); };
+    if (state.view.type === "zip") renderChart();
   }
 
-  // ---------- controls ----------
+  // ---------- chart ----------
   function seg(container, items, isOn, onPick) {
     container.innerHTML = "";
     for (const [label, val] of items) {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = label; b.setAttribute("aria-pressed", isOn(val));
-      b.onclick = () => { onPick(val); render(); };
+      b.onclick = () => onPick(val);
       container.appendChild(b);
     }
   }
-  function renderControls() {
-    seg(document.getElementById("metricSeg"), Object.entries(METRICS).map(([k, v]) => [v, k]),
-      v => v === state.metric, v => state.metric = v);
-    seg(document.getElementById("rangeSeg"), RANGES, v => v === state.range, v => state.range = v);
-    const sel = document.getElementById("citySel");
-    const cities = Object.keys(DATA.zipsByCity).sort();
-    sel.innerHTML = "";
-    for (const c of cities) {
-      const o = document.createElement("option");
-      const has = seriesFor(state.metric, c).length > 0;
-      o.value = c; o.textContent = has ? c : `${c} (no ${METRICS[state.metric].toLowerCase()} data)`;
-      o.disabled = !has; sel.appendChild(o);
-    }
-    if (!seriesFor(state.metric, state.city).length) state.city = cities.find(c => seriesFor(state.metric, c).length);
-    sel.value = state.city;
-    sel.onchange = () => { state.city = sel.value; render(); };
-  }
-
-  // ---------- line chart ----------
-  function renderLine() {
-    const box = document.getElementById("lineChart"), metric = state.metric;
-    const ss = seriesFor(metric, state.city).sort((a, b) => zipSlot(a) - zipSlot(b));
-    const x0 = rangeStart(metric), x1 = latestMonth(metric);
-    document.getElementById("lineTitle").textContent = `${METRICS[metric]} in ${state.city}`;
-    document.getElementById("lineNote").textContent =
-      `Monthly, ${mLabel(x0)} to ${mLabel(x1)}. One line per ZIP code.` +
-      (metric === "rent" ? " Zillow publishes rent for fewer ZIPs than home values." : "");
-    const leg = document.getElementById("legend"); leg.innerHTML = "";
-    if (ss.length > 1) for (const s of ss) {
-      const sp = document.createElement("span");
-      sp.innerHTML = `<i style="background:var(--s${zipSlot(s)})"></i>${s.zip}`;
-      leg.appendChild(sp);
-    }
+  function renderChart() {
+    const z = ZIPS[state.view.zip];
+    seg(document.getElementById("chartSeg"), [["Buy", "buy"], ["Rent", "rent"]], v => v === state.chart, v => { state.chart = v; renderChart(); });
+    seg(document.getElementById("rangeSeg"), [["5 yr", 60], ["10 yr", 120], ["All", 0]], v => v === state.range, v => { state.range = v; renderChart(); });
+    const rent = state.chart === "rent";
+    const lines = rent
+      ? [[z.series.rent, "Typical rent", "--s1"]]
+      : [[z.series.home_value_2br, "2-bedroom", "--s1"], [z.series.home_value_3br, "3-bedroom", "--s2"], [z.series.home_value, "All homes", "--s3"]];
+    const ss = lines.filter(l => l[0]);
+    const box = document.getElementById("lineChart"), leg = document.getElementById("legend");
+    leg.innerHTML = ss.length > 1 ? ss.map(l => `<span><i style="background:var(${l[2]})"></i>${l[1]}</span>`).join("") : "";
     box.innerHTML = "";
-    if (!ss.length) { box.innerHTML = '<p class="empty">No data for this selection.</p>'; return; }
+    if (!ss.length) { box.innerHTML = `<p class="empty">Zillow has no ${rent ? "rent" : "price"} data for this ZIP.</p>`; document.getElementById("lineNote").textContent = ""; return; }
+    const x1 = Math.max(...ss.map(l => lastIdx(l[0]))), first = Math.min(...ss.map(l => mi(l[0].start)));
+    const x0 = state.range ? Math.max(first, x1 - state.range) : first;
+    document.getElementById("lineNote").textContent = `Monthly, ${mLabel(x0)} to ${mLabel(x1)}.` + (rent ? " All rental sizes." : " Houses and condos together.");
 
-    const W = box.clientWidth || 800, H = Math.max(240, Math.min(380, W * 0.5));
-    const m = { t: 10, r: ss.length > 1 && W > 520 ? 58 : 12, b: 26, l: 56 };
+    const W = box.clientWidth || 360, H = Math.max(180, Math.min(260, W * 0.55));
+    const m = { t: 8, r: 8, b: 22, l: 48 };
     let lo = Infinity, hi = -Infinity;
-    for (const s of ss) for (let i = x0; i <= x1; i++) { const v = valAt(s, i); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
+    for (const [s] of ss) for (let i = x0; i <= x1; i++) { const v = valAt(s, i); if (v != null) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }
     const pad = (hi - lo) * 0.08 || hi * 0.05; lo -= pad; hi += pad;
     const ticks = niceTicks(lo, hi); lo = Math.min(lo, ticks[0]); hi = Math.max(hi, ticks[ticks.length - 1]);
     const X = i => m.l + (i - x0) / Math.max(1, x1 - x0) * (W - m.l - m.r);
     const Y = v => m.t + (1 - (v - lo) / (hi - lo)) * (H - m.t - m.b);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img",
-      "aria-label": `${METRICS[metric]} by ZIP in ${state.city}` });
-
+    const svg = svgEl("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": `${rent ? "Rent" : "Home value"} history for ${z.zip}` });
     for (const t of ticks) {
-      svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }));
-      svg.appendChild(el("text", { x: m.l - 8, y: Y(t) + 4, "text-anchor": "end" }, moneyAxis(t, metric)));
+      svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: Y(t), y2: Y(t), stroke: "var(--grid)" }));
+      svg.appendChild(svgEl("text", { x: m.l - 6, y: Y(t) + 4, "text-anchor": "end" }, axisMoney(t, rent)));
     }
-    // x ticks: years
-    const span = x1 - x0, yrStep = span > 150 ? 4 : span > 72 ? 2 : 1;
+    const span = x1 - x0, yrStep = span > 200 ? 5 : span > 100 ? 2 : 1;
     for (let i = x0; i <= x1; i++) if (i % 12 === 0 && Math.floor(i / 12) % yrStep === 0) {
-      svg.appendChild(el("line", { x1: X(i), x2: X(i), y1: H - m.b, y2: H - m.b + 4, stroke: "var(--border)" }));
-      svg.appendChild(el("text", { x: X(i), y: H - 6, "text-anchor": "middle" }, Math.floor(i / 12)));
+      svg.appendChild(svgEl("text", { x: X(i), y: H - 5, "text-anchor": "middle" }, Math.floor(i / 12)));
     }
-    svg.appendChild(el("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--border)" }));
-
-    const ends = [];
-    for (const s of ss) {
+    svg.appendChild(svgEl("line", { x1: m.l, x2: W - m.r, y1: H - m.b, y2: H - m.b, stroke: "var(--border)" }));
+    for (const [s, , c] of ss) {
       let d = "", pen = false;
       for (let i = Math.max(x0, mi(s.start)); i <= Math.min(x1, lastIdx(s)); i++) {
-        const v = valAt(s, i);
-        if (v == null) { pen = false; continue; }
+        const v = valAt(s, i); if (v == null) { pen = false; continue; }
         d += (pen ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); pen = true;
       }
-      svg.appendChild(el("path", { d, fill: "none", stroke: `var(--s${zipSlot(s)})`, "stroke-width": 2,
-        "stroke-linejoin": "round", "stroke-linecap": "round" }));
-      const li = Math.min(x1, lastIdx(s)), lv = valAt(s, li);
-      if (lv != null) ends.push({ s, y: Y(lv), x: X(li) });
+      svg.appendChild(svgEl("path", { d, fill: "none", stroke: `var(${c})`, "stroke-width": 2, "stroke-linejoin": "round" }));
     }
-    // direct end labels (de-collided) when there is room
-    if (m.r > 20) {
-      ends.sort((a, b) => a.y - b.y);
-      for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 14) ends[k].y = ends[k - 1].y + 14;
-      for (const e of ends) svg.appendChild(el("text", { x: e.x + 8, y: e.y + 4, fill: "var(--text)" }, e.s.zip));
-    }
-
-    // hover layer: crosshair + tooltip
-    const cross = el("line", { y1: m.t, y2: H - m.b, stroke: "var(--text-2)", "stroke-dasharray": "3 3", visibility: "hidden" });
+    const cross = svgEl("line", { y1: m.t, y2: H - m.b, stroke: "var(--text-2)", "stroke-dasharray": "3 3", visibility: "hidden" });
     svg.appendChild(cross);
-    const dots = ss.map(s => { const c = el("circle", { r: 4.5, fill: `var(--s${zipSlot(s)})`, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
-    const hit = el("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" });
-    svg.appendChild(hit);
-    box.appendChild(svg);
+    const dots = ss.map(l => { const c = svgEl("circle", { r: 4, fill: `var(${l[2]})`, stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden" }); svg.appendChild(c); return c; });
+    const hit = svgEl("rect", { x: m.l, y: m.t, width: W - m.l - m.r, height: H - m.t - m.b, fill: "transparent" });
+    svg.appendChild(hit); box.appendChild(svg);
     const tip = document.createElement("div"); tip.className = "tip"; box.appendChild(tip);
+    const leave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); };
     const move = ev => {
       const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * (W / r.width);
       const i = Math.round(x0 + (px - m.l) / (W - m.l - m.r) * (x1 - x0));
       if (i < x0 || i > x1) return leave();
       cross.setAttribute("x1", X(i)); cross.setAttribute("x2", X(i)); cross.setAttribute("visibility", "visible");
-      const rows = [];
-      ss.forEach((s, k) => {
+      let rows = "";
+      ss.forEach(([s, label, c], k) => {
         const v = valAt(s, i);
         if (v == null) { dots[k].setAttribute("visibility", "hidden"); return; }
         dots[k].setAttribute("cx", X(i)); dots[k].setAttribute("cy", Y(v)); dots[k].setAttribute("visibility", "visible");
-        const yago = valAt(s, i - 12);
-        rows.push({ v, html: `<div class="row"><span><i style="background:var(--s${zipSlot(s)})"></i>${s.zip}</span><span class="v">${money(v, metric)}${yago ? ` <span class="${cls((v / yago - 1) * 100)}">${pct((v / yago - 1) * 100)} y/y</span>` : ""}</span></div>` });
+        rows += `<div class="row"><span><i style="background:var(${c})"></i>${label}</span><span>${rent ? usd(v) : big(v)}</span></div>`;
       });
-      rows.sort((a, b) => b.v - a.v);
-      tip.innerHTML = `<b>${mLabel(i)}</b>` + rows.map(r => r.html).join("");
-      tip.style.display = "block";
+      tip.innerHTML = `<b>${mLabel(i)}</b>${rows}`; tip.style.display = "block";
       const bx = box.getBoundingClientRect(), tx = ev.clientX - bx.left, tw = tip.offsetWidth;
-      tip.style.left = (tx + 14 + tw > bx.width ? tx - tw - 14 : tx + 14) + "px";
-      tip.style.top = Math.max(0, ev.clientY - bx.top - tip.offsetHeight / 2) + "px";
+      tip.style.left = (tx + 12 + tw > bx.width ? tx - tw - 12 : tx + 12) + "px";
+      tip.style.top = Math.max(0, ev.clientY - bx.top - tip.offsetHeight - 10) + "px";
     };
-    const leave = () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); };
-    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move);
-    hit.addEventListener("pointerleave", leave);
-  }
-
-  // ---------- change rows ----------
-  function changeRows() {
-    const metric = state.metric, x0 = rangeStart(metric), end = latestMonth(metric);
-    return seriesFor(metric).map(s => {
-      const li = lastIdx(s), v = valAt(s, li);
-      // A ZIP whose data starts after the range start gets no range change
-      // (except on "All", which uses each ZIP's own first month).
-      const base = state.range ? valAt(s, x0) : s.values.find(v => v != null);
-      const y1 = valAt(s, li - 12);
-      return { s, city: s.city, zip: s.zip, v, stale: li < end,
-        chg: base ? (v / base - 1) * 100 : null, y1: y1 ? (v / y1 - 1) * 100 : null };
-    });
-  }
-
-  function renderBars() {
-    const metric = state.metric, x0 = rangeStart(metric), x1 = latestMonth(metric);
-    const rows = changeRows().filter(r => r.chg != null).sort((a, b) => b.chg - a.chg);
-    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0].replace("Y", "-year") : "full-history";
-    document.getElementById("barTitle").textContent = `${METRICS[metric]}: ${rangeName} change by ZIP`;
-    document.getElementById("barNote").textContent = `From ${mLabel(x0)} to ${mLabel(x1)}` + (state.range ? "" : " (or each ZIP's first month, if later)") +
-      `. ${state.city} is highlighted.` + (changeRows().some(r => r.chg == null) ? " ZIPs whose data starts later are left out." : "");
-    const box = document.getElementById("barChart"); box.innerHTML = "";
-    const W = box.clientWidth || 800, rowH = 24, m = { t: 4, r: 64, b: 4, l: W < 520 ? 150 : 190 };
-    const H = m.t + m.b + rows.length * rowH;
-    const lo = Math.min(0, ...rows.map(r => r.chg)), hi = Math.max(0, ...rows.map(r => r.chg));
-    const X = v => m.l + (v - lo) / ((hi - lo) || 1) * (W - m.l - m.r);
-    const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Change by ZIP" });
-    const tip = document.createElement("div"); tip.className = "tip";
-    rows.forEach((r, k) => {
-      const y = m.t + k * rowH, on = r.city === state.city;
-      const g = el("g", { style: "cursor:pointer" });
-      g.appendChild(el("rect", { x: 0, y, width: W, height: rowH, fill: "transparent" }));
-      g.appendChild(el("text", { x: m.l - 10, y: y + rowH / 2 + 4, "text-anchor": "end",
-        fill: on ? "var(--text)" : "var(--text-2)", "font-weight": on ? 600 : 400 }, `${r.city} · ${r.zip}`));
-      const xa = X(Math.min(0, r.chg)), xb = X(Math.max(0, r.chg));
-      g.appendChild(el("rect", { x: xa, y: y + 5, width: Math.max(1, xb - xa), height: rowH - 10, rx: 3,
-        fill: "var(--bar)", opacity: on ? 1 : 0.4 }));
-      g.appendChild(el("text", { x: xb + 6, y: y + rowH / 2 + 4, fill: "var(--text)" }, pct(r.chg)));
-      g.addEventListener("click", () => { state.city = r.city; render(); });
-      g.addEventListener("pointermove", ev => {
-        tip.innerHTML = `<b>${r.city} · ${r.zip}</b>Now ${money(r.v, metric)}<br>${rangeName} change <span class="${cls(r.chg)}">${pct(r.chg)}</span><br>Last 12 months <span class="${cls(r.y1)}">${pct(r.y1)}</span>`;
-        tip.style.display = "block";
-        const bx = box.getBoundingClientRect();
-        tip.style.left = Math.min(ev.clientX - bx.left + 14, bx.width - tip.offsetWidth) + "px";
-        tip.style.top = (y + rowH) + "px";
-      });
-      g.addEventListener("pointerleave", () => tip.style.display = "none");
-      svg.appendChild(g);
-    });
-    svg.appendChild(el("line", { x1: X(0), x2: X(0), y1: 0, y2: H, stroke: "var(--text-2)" }));
-    box.appendChild(svg); box.appendChild(tip);
+    hit.addEventListener("pointermove", move); hit.addEventListener("pointerdown", move); hit.addEventListener("pointerleave", leave);
   }
 
   // ---------- table ----------
   function renderTable() {
-    const metric = state.metric, rows = changeRows();
-    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0] : "All";
-    const cols = [["city", "City"], ["zip", "ZIP"], ["v", `Latest ${METRICS[metric].toLowerCase()}`], ["y1", "12-month"], ["chg", `${rangeName} change`]];
+    const cols = [
+      ["city", "City"], ["zip", "ZIP"], ["price", priceLabel()], ["chg", "1-yr change"],
+      ["rent", "Typical rent"], ["own", "Own /mo*"], ["miles", "To Santa Monica"],
+    ];
+    const rows = Object.values(ZIPS).map(z => ({ z, city: z.city, zip: z.zip, price: z.price, chg: z.priceChg,
+      rent: z.rent ? z.rent.v : null, own: ownMonthly(z.price), miles: z.miles }));
     const { key, dir } = state.sort;
     rows.sort((a, b) => {
       const av = a[key], bv = b[key];
@@ -407,120 +583,151 @@
       return (typeof av === "string" ? av.localeCompare(bv) : av - bv) * dir;
     });
     const t = document.getElementById("tbl"); t.innerHTML = "";
-    const thead = t.createTHead().insertRow();
+    const tr0 = t.createTHead().insertRow();
     for (const [k, label] of cols) {
-      const th = document.createElement("th"); th.textContent = label; th.scope = "col";
+      const th = document.createElement("th"); th.scope = "col";
+      th.innerHTML = `<button type="button">${label}</button>`;
       if (k === key) th.setAttribute("aria-sort", dir > 0 ? "ascending" : "descending");
-      th.onclick = () => { state.sort = { key: k, dir: k === key ? -dir : (k === "city" || k === "zip" ? 1 : -1) }; renderTable(); };
-      thead.appendChild(th);
+      th.querySelector("button").onclick = () => { state.sort = { key: k, dir: k === key ? -dir : (k === "chg" ? -1 : 1) }; renderTable(); };
+      tr0.appendChild(th);
     }
-    const tb = t.createTBody();
+    const sel = new Set(selZips()), tb = t.createTBody();
     for (const r of rows) {
-      const tr = tb.insertRow();
-      tr.innerHTML = `<td>${r.city}</td><td>${r.zip}</td><td>${money(r.v, metric)}</td>` +
-        `<td class="${cls(r.y1)}">${pct(r.y1)}</td><td class="${cls(r.chg)}">${pct(r.chg)}</td>`;
-      if (r.city === state.city) tr.style.fontWeight = 600;
-      tr.onclick = () => { state.city = r.city; render(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      const tr = tb.insertRow(), z = r.z;
+      tr.innerHTML = `<td>${esc(r.city)}</td><td>${r.zip}${ZIP_NOTES[r.zip] ? ' <span class="sm" title="' + esc(ZIP_NOTES[r.zip]) + '">incl. 55+ area</span>' : ""}</td><td>${big(r.price)}${z.priceIs2br || !has2br() ? "" : ' <span class="sm">all sizes</span>'}</td>` +
+        `<td class="${cls(r.chg)}">${pct(r.chg)}</td><td>${r.rent ? usd(r.rent) : '<span class="sm">no data</span>'}</td><td>${usd(r.own)}</td>` +
+        `<td>${z.c ? (z.c.road_mi != null ? `${z.c.road_mi} mi <span class="sm">${z.c.drive_min} min</span>` : `~${z.c.crow_mi} mi`) : "–"}</td>`;
+      if (sel.has(r.zip)) tr.className = "hot";
+      tr.tabIndex = 0;
+      const pick = () => go({ type: "zip", zip: r.zip }, { scroll: true });
+      tr.onclick = pick; tr.onkeydown = e => { if (e.key === "Enter") pick(); };
     }
+    const a = state.assume;
+    document.getElementById("tblNote").textContent =
+      `Click a row to zoom the map to it. Click a column to sort. *Own /mo: ${a.rate}% rate, ${a.down}% down, 30-year loan, with tax, insurance and HOA.` +
+      (COMMUTE && Object.values(COMMUTE.zips).some(c => c.road_mi != null) ? " Commute is with no traffic." : " Commute is straight-line distance.");
   }
 
   // ---------- map ----------
-  const css = name => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  const SHADES = {
+    price: { label: () => has2br() ? "2-bed price" : "Price", get: z => z.price, fmt: big },
+    rent: { label: () => "Rent", get: z => z.rent && z.rent.v, fmt: usd },
+    commute: { label: () => "Commute", get: z => z.miles, fmt: v => Math.round(v) + " mi" },
+  };
   function quantileBreaks(vals, n) {
     const v = [...vals].sort((a, b) => a - b), out = [];
     for (let k = 1; k < n; k++) out.push(v[Math.min(v.length - 1, Math.floor(k * v.length / n))]);
     return out;
   }
-  function renderMap() {
-    const box = document.getElementById("map");
-    const metric = state.metric, rows = changeRows(), byZip = Object.fromEntries(rows.map(r => [r.zip, r]));
-    const rangeName = state.range ? RANGES.find(r => r[1] === state.range)[0] : "All-time";
-    seg(document.getElementById("shadeSeg"), [[`Latest ${METRICS[metric].toLowerCase()}`, "v"], [`${rangeName} change`, "chg"]],
-      v => v === state.shade, v => state.shade = v);
-    if (!SHAPES || typeof L === "undefined") {
-      box.innerHTML = '<p class="empty">Map couldn\'t load.</p>'; return;
-    }
-    const key = state.shade, fmt = v => key === "v" ? money(v, metric) : pct(v);
-    const vals = rows.map(r => r[key]).filter(v => v != null);
+  function renderShadeControls() {
+    seg(document.getElementById("shadeSeg"), Object.entries(SHADES).map(([k, s]) => [s.label(), k]),
+      v => v === state.shade, v => { state.shade = v; renderShadeControls(); styleMap(); });
+  }
+  function shadeInfo() {
+    const sh = SHADES[state.shade], vals = Object.values(ZIPS).map(sh.get).filter(v => v != null);
     const brk = quantileBreaks(vals, 5);
-    const bin = v => v == null ? null : brk.filter(b => v >= b).length + 1;
-    const nZip = new Set(SHAPES.features.map(f => f.properties.zip)).size;
-    document.getElementById("mapTitle").textContent = `${nZip} tracked ZIP codes`;
-    document.getElementById("mapNote").textContent =
-      `Shaded by ${key === "v" ? `latest ${METRICS[metric].toLowerCase()} (${mLabel(latestMonth(metric))})` : `${METRICS[metric].toLowerCase()} change, ${rangeName === "All-time" ? "all history" : "last " + rangeName.replace("Y", " years")}`}, in five equal-count groups. Hover for details, click to chart a city.`;
-
-    // legend
-    const sc = document.getElementById("mapScale"); sc.innerHTML = "";
+    return { sh, vals, brk, bin: v => v == null ? null : brk.filter(b => v >= b).length + 1 };
+  }
+  function renderScale() {
+    const { sh, vals, brk } = shadeInfo(), sc = document.getElementById("mapScale");
     const edges = [Math.min(...vals), ...brk, Math.max(...vals)];
-    for (let k = 0; k < 5; k++) {
-      const sp = document.createElement("span");
-      sp.innerHTML = `<i style="background:var(--q${k + 1})"></i>${fmt(edges[k])} – ${fmt(edges[k + 1])}`;
-      sc.appendChild(sp);
-    }
-    if (rows.length < nZip || vals.length < rows.length) {
-      const sp = document.createElement("span"); sp.innerHTML = `<i style="background:var(--nodata)"></i>No data`; sc.appendChild(sp);
-    }
-
-    if (!MAP) {
-      MAP = L.map(box, { scrollWheelZoom: false, zoomSnap: 0.25 });
-      // Standard OpenStreetMap tiles (no API key). They're desaturated in CSS
-      // (--tile-filter) so the ZIP shading stands out, and inverted in dark mode.
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ZIP shapes: US Census ZCTA',
-      }).addTo(MAP);
-      LAYER = L.geoJSON(SHAPES, {
-        onEachFeature: (f, layer) => {
-          layer.on("click", () => { const r = byZipNow()[f.properties.zip]; if (r) { state.city = r.city; render(); } });
-          layer.on("mouseover", () => layer.setStyle({ weight: 3 }));
-          layer.on("mouseout", () => LAYER.resetStyle(layer));
-        },
-      }).addTo(MAP);
-      MAP.fitBounds(LAYER.getBounds(), { padding: [12, 12] });
-    }
-    const cityOf = z => (DATA.series.find(s => s.zip === z) || {}).city || "";
+    let h = `<span>${state.shade === "commute" ? "Closer" : "Lower"}</span>`;
+    for (let k = 0; k < 5; k++) h += `<span title="${sh.fmt(edges[k])} – ${sh.fmt(edges[k + 1])}"><i style="background:var(--q${k + 1})"></i>${sh.fmt(edges[k])}</span>`;
+    h += `<span>${state.shade === "commute" ? "Farther" : "Higher"}</span>`;
+    if (vals.length < Object.keys(ZIPS).length) h += `<span><i style="background:var(--nodata)"></i>No data</span>`;
+    sc.innerHTML = h;
+  }
+  function styleMap() {
+    if (!LAYER) return;
+    renderScale();
+    const { sh, bin } = shadeInfo(), sel = new Set(selZips()), zoomed = sel.size > 0, isZip = state.view.type === "zip";
+    document.getElementById("map").classList.toggle("zoomed", zoomed);
     LAYER.options.style = f => {
-      const z = f.properties.zip, r = byZip[z], b = r ? bin(r[key]) : null, on = cityOf(z) === state.city;
-      return { fillColor: b ? css(`--q${b}`) : css("--nodata"), fillOpacity: 0.85,
-        color: on ? css("--text") : css("--surface"), weight: on ? 2.5 : 1.2, opacity: 1 };
+      const z = ZIPS[f.properties.zip], b = z ? bin(sh.get(z)) : null, on = sel.has(f.properties.zip);
+      const fill = b ? css(`--q${b}`) : css("--nodata");
+      if (!zoomed) return { fillColor: fill, fillOpacity: 0.7, color: "#ffffff", weight: 1.2, opacity: 0.9 };
+      // Zoomed in: keep the streets visible. Selected area gets a strong outline and a light tint.
+      if (on) return { fillColor: css("--accent"), fillOpacity: isZip ? 0.06 : 0.12, color: css("--accent"), weight: 3.5, opacity: 1 };
+      return { fillColor: fill, fillOpacity: 0.18, color: "#555", weight: 1, opacity: 0.6, dashArray: "4 4" };
     };
+    LAYER.eachLayer(l => LAYER.resetStyle(l));
+    LAYER.eachLayer(l => { if (sel.has(l.feature.properties.zip)) l.bringToFront(); });
     LAYER.eachLayer(layer => {
-      LAYER.resetStyle(layer);
-      const z = layer.feature.properties.zip, r = byZip[z], on = cityOf(z) === state.city;
-      if (on) layer.bringToFront();
+      const z = ZIPS[layer.feature.properties.zip]; if (!z) return;
       layer.unbindTooltip().bindTooltip(
-        `<b>${cityOf(z)} · ${z}</b><br>` + (r
-          ? `${METRICS[metric]}: ${money(r.v, metric)}<br>12-month: <span class="${cls(r.y1)}">${pct(r.y1)}</span><br>${rangeName} change: <span class="${cls(r.chg)}">${pct(r.chg)}</span>`
-          : `No ${METRICS[metric].toLowerCase()} data from Zillow`),
-        { sticky: true, className: "ziptip", direction: "top", offset: [0, -8] });
+        `<b>${esc(z.city)} ${z.zip}</b><br>${priceLabel()}: ${big(z.price)}<br>Rent: ${z.rent ? usd(z.rent.v) : "no data"}<br>To Santa Monica: ${commuteText(z)}<br><span style="color:var(--text-2)">Click to zoom in</span>`,
+        { sticky: true, className: "ziptip", direction: "top", offset: [0, -10] });
     });
   }
-  const byZipNow = () => Object.fromEntries(changeRows().map(r => [r.zip, r]));
+  function zoomTo(view) {
+    if (!MAP) return;
+    const zs = new Set(view.type === "zip" ? [view.zip] : view.type === "city" ? CITIES[view.city].map(z => z.zip) : []);
+    if (!zs.size) { MAP.flyToBounds(LAYER.getBounds(), { padding: [16, 16], duration: 0.6 }); return; }
+    let b = null;
+    LAYER.eachLayer(l => { if (zs.has(l.feature.properties.zip)) b = b ? b.extend(l.getBounds()) : L.latLngBounds(l.getBounds().getSouthWest(), l.getBounds().getNorthEast()); });
+    if (b) MAP.flyToBounds(b, { padding: [24, 24], maxZoom: 15, duration: 0.7 });
+  }
+  function initMap() {
+    const box = document.getElementById("map");
+    if (!SHAPES || typeof L === "undefined") { box.innerHTML = '<p class="empty">The map couldn\'t load.</p>'; return; }
+    MAP = L.map(box, { scrollWheelZoom: false, zoomSnap: 0.25, zoomControl: true });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · ZIPs: US Census',
+    }).addTo(MAP);
+    // Scroll-wheel zoom only after the map is clicked, so the page still scrolls normally.
+    MAP.on("click focus", () => MAP.scrollWheelZoom.enable());
+    box.addEventListener("mouseleave", () => MAP.scrollWheelZoom.disable());
 
-  function render() {
-    renderControls(); renderMap(); renderLine(); renderBars(); renderTable();
-    const x1 = latestMonth(state.metric);
-    document.getElementById("sub").textContent =
-      `Typical home values and rents by ZIP code for ${Object.keys(DATA.zipsByCity).length} cities, through ${mLabel(x1)}.`;
+    LAYER = L.geoJSON(SHAPES, {
+      onEachFeature: (f, layer) => {
+        layer.on("click", () => { if (ZIPS[f.properties.zip]) go({ type: "zip", zip: f.properties.zip }); });
+        layer.on("mouseover", () => layer.setStyle({ weight: 3.5 }));
+        layer.on("mouseout", () => LAYER.resetStyle(layer));
+      },
+    }).addTo(MAP);
+    // ZIP number labels at each ZIP's middle
+    LABELS = L.layerGroup().addTo(MAP);
+    LAYER.eachLayer(l => {
+      const z = l.feature.properties.zip, c = COMMUTE && COMMUTE.zips[z];
+      const at = c ? [c.lat, c.lng] : l.getBounds().getCenter();
+      L.tooltip({ permanent: true, direction: "center", className: "ziplabel", interactive: false }).setLatLng(at).setContent(z).addTo(LABELS);
+    });
+    // "All areas" button on the map
+    const Reset = L.Control.extend({ options: { position: "topright" }, onAdd() {
+      const d = L.DomUtil.create("div", "leaflet-bar"), a = L.DomUtil.create("a", "resetbtn", d);
+      a.href = "#"; a.textContent = "Show all areas"; a.setAttribute("role", "button");
+      L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); L.DomEvent.stopPropagation(e); go({ type: "all" }); });
+      return d;
+    } });
+    new Reset().addTo(MAP);
+    MAP.fitBounds(LAYER.getBounds(), { padding: [16, 16] });
   }
 
+  // ---------- start ----------
+  function viewFromHash() {
+    const h = decodeURIComponent(location.hash.slice(1));
+    if (ZIPS[h]) return { type: "zip", zip: h };
+    const c = Object.keys(CITIES).find(c => slug(c) === h);
+    return c ? { type: "city", city: c } : { type: "all" };
+  }
   Promise.all([
     fetch("data.json", { cache: "no-cache" }).then(r => r.json()),
     fetch("zips.geojson").then(r => r.json()).catch(() => null),
-  ]).then(([d, shapes]) => {
-    SHAPES = shapes;
-    d.zipsByCity = {};
-    for (const s of d.series) {
-      const z = (d.zipsByCity[s.city] ||= []);
-      if (!z.includes(s.zip)) z.push(s.zip);
-    }
-    for (const c in d.zipsByCity) d.zipsByCity[c].sort();
-    DATA = d;
+    fetch("commute.json", { cache: "no-cache" }).then(r => r.ok ? r.json() : null).catch(() => null),
+  ]).then(([d, shapes, commute]) => {
+    DATA = d; SHAPES = shapes; COMMUTE = commute;
+    build();
+    const last = Math.max(...DATA.series.filter(s => s.metric === "home_value").map(lastIdx));
+    document.getElementById("sub").textContent =
+      `Buy or rent, ZIP by ZIP: ${Object.keys(ZIPS).length} ZIP codes in ${Object.keys(CITIES).length} cities, Zillow data through ${mLabel(last)}.`;
     document.getElementById("updated").textContent = `Last built ${d.updated}.`;
-    render();
+    initMap(); renderShadeControls();
+    go(viewFromHash());
+    window.addEventListener("hashchange", () => go(viewFromHash()));
     let w = document.body.clientWidth;
-    new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; renderLine(); renderBars(); } }).observe(document.body);
-  }).catch(e => { document.getElementById("sub").textContent = "Couldn't load data.json: " + e; });
+    new ResizeObserver(() => { if (document.body.clientWidth !== w) { w = document.body.clientWidth; if (state.view.type === "zip") renderChart(); if (MAP) MAP.invalidateSize(); } }).observe(document.body);
+  }).catch(e => { document.getElementById("sub").textContent = "Couldn't load the data: " + e; });
 })();
 </script>
 </body>
