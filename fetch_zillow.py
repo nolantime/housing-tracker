@@ -173,18 +173,18 @@ def main():
     out_dir = HERE / cfg.get("output_dir", "data")
     stamp = date.today().strftime("%Y-%m")
 
-    all_rows, failed = [], []
+    all_rows, failed, optional_failed = [], [], []
     for metric, m in cfg["metrics"].items():
         if not m.get("enabled", True):
             continue
         try:
             text = read_source(metric, m["url"], args.source_dir)
         except Exception as e:  # keep going so one bad URL doesn't stop the run
-            failed.append(f"{metric}: {e}")
+            (optional_failed if m.get("optional") else failed).append(f"{metric}: {e}")
             continue
         rows = to_long(metric, text, cfg)
         if not rows:  # e.g. Zillow served an error page or changed the format
-            failed.append(f"{metric}: no matching rows in download")
+            (optional_failed if m.get("optional") else failed).append(f"{metric}: no matching rows in download")
             continue
         save_snapshot(out_dir / "raw" / stamp / f"{metric}.csv", text, cfg)
         print(f"{metric}: {len({r['zip'] for r in rows})} ZIPs, {len(rows)} monthly values")
@@ -192,7 +192,7 @@ def main():
 
     # Never let a failed download wipe that metric's history: carry the
     # previously saved rows forward instead.
-    if failed:
+    if failed or optional_failed:
         got = {r["metric"] for r in all_rows}
         kept = [r for r in read_history(out_dir / "history.csv") if r["metric"] not in got]
         if kept:
@@ -207,6 +207,8 @@ def main():
         write_site_data(site, all_rows, cfg)
         print(f"Wrote {out_dir / 'history.csv'}, {out_dir / 'latest_summary.csv'} and {site}")
 
+    if optional_failed:
+        print("Optional metrics not updated:\n  " + "\n  ".join(optional_failed), file=sys.stderr)
     if failed:
         print("Failed:\n  " + "\n  ".join(failed), file=sys.stderr)
         sys.exit(1)
